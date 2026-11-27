@@ -448,7 +448,7 @@
     const canvas = document.getElementById('sim-canvas');
     const ctx = canvas.getContext('2d');
     const wrapper = document.getElementById('canvas-wrapper');
-    let cw = 600, ch = 360, dpr = 1, animId = null, frameCount = 0;
+    let cw = 600, ch = 360, dpr = 1, animId = null, pauseCtrl = null, frameCount = 0;
     let packets = [], ripples = [];
 
     function resizeCanvas() {
@@ -457,6 +457,7 @@
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = cw * dpr; canvas.height = ch * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (pauseCtrl && pauseCtrl.isPaused()) stepSimulation(true);
     }
 
     function getPos() {
@@ -470,12 +471,18 @@
     }
 
     function spawnPacket(from, to, type, speed = 0.02, label = '') {
+      if (pauseCtrl && pauseCtrl.isPaused()) return;
       packets.push({ sx: from.x, sy: from.y, tx: to.x, ty: to.y, x: from.x, y: from.y, t: 0, speed: speed * (0.9 + Math.random() * 0.2), type, label });
     }
-    function addRipple(x, y, color, maxR = 42) { ripples.push({ x, y, r: 6, maxR, color, alpha: 0.9 }); }
+    function addRipple(x, y, color, maxR = 42) {
+      if (pauseCtrl && pauseCtrl.isPaused()) return;
+      ripples.push({ x, y, r: 6, maxR, color, alpha: 0.9 });
+    }
 
-    function stepSimulation() {
-      frameCount++;
+    function stepSimulation(staticOnly) {
+      const isStatic = staticOnly === true;
+      if (!isStatic && pauseCtrl && pauseCtrl.isPaused()) { animId = null; return; }
+      if (!isStatic) frameCount++;
       const idx = state.currentSlide;
       const p = getPos();
       ctx.clearRect(0, 0, cw, ch);
@@ -657,7 +664,7 @@
       ctx.fillText(victimCompromised ? 'SCRIPT EXEC' : idx === 6 ? 'SANDBOXED' : 'CLEAN DOM', p.victim.x, p.victim.y + 56);
       ctx.restore();
 
-      animId = requestAnimationFrame(stepSimulation);
+      if (!isStatic) animId = requestAnimationFrame(stepSimulation);
     }
 
     function drawLine(a, b) { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
@@ -879,6 +886,7 @@
       document.getElementById('btn-prev').disabled = state.currentSlide === 0;
       document.getElementById('btn-next-label').textContent = state.currentSlide === total - 1 ? 'Take Quiz' : 'Next Step';
       renderStepDots(); renderSlideControls(); updateTelemetryUI();
+      if (pauseCtrl) { pauseCtrl.sync(); if (pauseCtrl.isPaused()) stepSimulation(true); }
       if (window.HDHTProgress) window.HDHTProgress.recordSlide('xss', state.currentSlide, total);
     }
 
@@ -950,6 +958,16 @@
     window.addEventListener('resize', resizeCanvas);
     window.onload = () => {
       if (window.initModuleNav) window.initModuleNav('xss', '../');
+      if (window.initSimPauseController) {
+        pauseCtrl = window.initSimPauseController({
+          onPauseChange: (isPaused) => {
+            if (isPaused) {
+              if (animId) { cancelAnimationFrame(animId); animId = null; }
+              packets = []; ripples = []; stepSimulation(true);
+            } else if (!animId) { animId = requestAnimationFrame(stepSimulation); }
+          }
+        });
+      }
       lucide.createIcons(); resizeCanvas(); renderSlide();
       if (animId) cancelAnimationFrame(animId);
       animId = requestAnimationFrame(stepSimulation);

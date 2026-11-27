@@ -529,7 +529,7 @@
     const wrapper = document.getElementById('canvas-wrapper');
 
     let cw = 600, ch = 360, dpr = 1;
-    let animId = null, frameCount = 0;
+    let animId = null, pauseCtrl = null, frameCount = 0;
     let packets = [], ripples = [];
 
     function resizeCanvas() {
@@ -540,6 +540,7 @@
       canvas.width = cw * dpr;
       canvas.height = ch * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (pauseCtrl && pauseCtrl.isPaused()) stepSimulation(true);
     }
 
     function getPos() {
@@ -553,6 +554,7 @@
     }
 
     function spawnPacket(from, to, type, speed = 0.02, label = '') {
+      if (pauseCtrl && pauseCtrl.isPaused()) return;
       packets.push({
         sx: from.x, sy: from.y, tx: to.x, ty: to.y,
         x: from.x, y: from.y, t: 0,
@@ -562,11 +564,14 @@
     }
 
     function addRipple(x, y, color, maxR = 42) {
+      if (pauseCtrl && pauseCtrl.isPaused()) return;
       ripples.push({ x, y, r: 6, maxR, color, alpha: 0.9 });
     }
 
-    function stepSimulation() {
-      frameCount++;
+    function stepSimulation(staticOnly) {
+      const isStatic = staticOnly === true;
+      if (!isStatic && pauseCtrl && pauseCtrl.isPaused()) { animId = null; return; }
+      if (!isStatic) frameCount++;
       const idx = state.currentSlide;
       const p = getPos();
       ctx.clearRect(0, 0, cw, ch);
@@ -802,7 +807,7 @@
       ctx.fillText(dbStatus, p.db.x, p.db.y + 58);
       ctx.restore();
 
-      animId = requestAnimationFrame(stepSimulation);
+      if (!isStatic) animId = requestAnimationFrame(stepSimulation);
     }
 
     function drawLine(a, b) {
@@ -1199,6 +1204,7 @@
       renderStepDots();
       renderSlideControls();
       updateTelemetryUI();
+      if (pauseCtrl) { pauseCtrl.sync(); if (pauseCtrl.isPaused()) stepSimulation(true); }
       if (window.HDHTProgress) window.HDHTProgress.recordSlide('sqli', state.currentSlide, total);
     }
 
@@ -1317,6 +1323,16 @@
 
     window.onload = () => {
       if (window.initModuleNav) window.initModuleNav('sqli', '../');
+      if (window.initSimPauseController) {
+        pauseCtrl = window.initSimPauseController({
+          onPauseChange: (isPaused) => {
+            if (isPaused) {
+              if (animId) { cancelAnimationFrame(animId); animId = null; }
+              packets = []; ripples = []; stepSimulation(true);
+            } else if (!animId) { animId = requestAnimationFrame(stepSimulation); }
+          }
+        });
+      }
       lucide.createIcons();
       resizeCanvas();
       renderSlide();

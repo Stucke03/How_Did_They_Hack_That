@@ -547,6 +547,7 @@
 
     let cw = 600, ch = 360, dpr = 1;
     let animId = null;
+    let pauseCtrl = null;
     let frameCount = 0;
     let packets = [];
     let ripples = [];
@@ -562,6 +563,7 @@
       canvas.height = ch * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       rebuildTopology();
+      if (pauseCtrl && pauseCtrl.isPaused()) stepSimulation(true);
     }
 
     function rebuildTopology() {
@@ -600,6 +602,7 @@
     }
 
     function spawnPacket(from, to, type, speed = 0.018, willDropAtShield = false, willBounceAtOrigin = false) {
+      if (pauseCtrl && pauseCtrl.isPaused()) return;
       packets.push({
         x: from.x,
         y: from.y,
@@ -617,11 +620,17 @@
     }
 
     function addRipple(x, y, color, maxR = 45) {
+      if (pauseCtrl && pauseCtrl.isPaused()) return;
       ripples.push({ x, y, r: 6, maxR, color, alpha: 0.9 });
     }
 
-    function stepSimulation() {
-      frameCount++;
+    function stepSimulation(staticOnly) {
+      const isStatic = staticOnly === true;
+      if (!isStatic && pauseCtrl && pauseCtrl.isPaused()) {
+        animId = null;
+        return;
+      }
+      if (!isStatic) frameCount++;
       const slideIdx = state.currentSlide;
       const pos = getPositions();
 
@@ -1001,7 +1010,9 @@
       ctx.fillText(isOverloaded ? (slideIdx === 5 ? '503 DOWN' : 'SATURATED') : '200 HEALTHY', pos.origin.x, pos.origin.y + 56);
       ctx.restore();
 
-      animId = requestAnimationFrame(stepSimulation);
+      if (!isStatic) {
+        animId = requestAnimationFrame(stepSimulation);
+      }
     }
 
     function drawCircleNode(x, y, r, fill, stroke, label, labelColor) {
@@ -1420,6 +1431,10 @@
       renderStepDots();
       renderSlideControls();
       updateTelemetryUI();
+      if (pauseCtrl) {
+        pauseCtrl.sync();
+        if (pauseCtrl.isPaused()) stepSimulation(true);
+      }
       if (window.HDHTProgress) window.HDHTProgress.recordSlide('ddos', state.currentSlide, total);
     }
 
@@ -1578,6 +1593,20 @@
 
     window.onload = () => {
       if (window.initModuleNav) window.initModuleNav('ddos', '');
+      if (window.initSimPauseController) {
+        pauseCtrl = window.initSimPauseController({
+          onPauseChange: (isPaused) => {
+            if (isPaused) {
+              if (animId) { cancelAnimationFrame(animId); animId = null; }
+              packets = [];
+              ripples = [];
+              stepSimulation(true);
+            } else if (!animId) {
+              animId = requestAnimationFrame(stepSimulation);
+            }
+          }
+        });
+      }
       lucide.createIcons();
       resizeCanvas();
       renderSlide();
