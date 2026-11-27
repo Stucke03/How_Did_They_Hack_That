@@ -658,10 +658,6 @@
             spawnPacket(pos.attacker, pos.origin, 'scan', 0.02);
           }
         }
-        if (frameCount % 40 === 0) {
-          const u = legitUsers[0];
-          spawnPacket(u, pos.origin, 'legit', 0.016);
-        }
       } else if (slideIdx === 2) {
         // Slide 3: Botnet Recruitment
         const activeBots = Math.max(4, Math.min(botNodes.length, Math.round((state.botCount / 500) * botNodes.length) + 3));
@@ -669,9 +665,6 @@
         if (frameCount % 18 === 0) {
           const b = botNodes[Math.floor(Math.random() * activeBots)];
           spawnPacket(b, pos.c2, 'c2', 0.022);
-        }
-        if (frameCount % 45 === 0) {
-          spawnPacket(legitUsers[0], pos.origin, 'legit', 0.016);
         }
       } else if (slideIdx === 3) {
         // Slide 4: C2 Trigger
