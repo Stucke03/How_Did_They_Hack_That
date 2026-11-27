@@ -1,0 +1,272 @@
+/**
+ * How Did They Hack That? — Shared Module Catalog, Progress Storage & Switcher
+ * Works both on static web servers (e.g. GitHub Pages) and local file:// URLs.
+ */
+(function () {
+  const STORAGE_KEY = 'hdht_progress_v1';
+
+  const MODULES = [
+    {
+      id: 'ddos',
+      number: '01',
+      title: 'DDoS Anatomy',
+      shortTitle: 'DDoS',
+      category: 'Network',
+      cia: 'Availability',
+      difficulty: 'Beginner',
+      steps: 7,
+      path: 'ddos_anatomy_interactive_educational_slide_deck.html',
+      icon: 'shield-alert',
+      accent: 'sky',
+      summary:
+        'Trace how attackers recruit IoT botnets, synchronize Command & Control triggers, saturate origin servers, and how Anycast scrubbing restores availability.',
+      topics: ['IoT Botnets', 'UDP / SYN / HTTP Floods', 'Anycast & WAF']
+    },
+    {
+      id: 'sqli',
+      number: '02',
+      title: 'SQL Injection (SQLi)',
+      shortTitle: 'SQL Injection',
+      category: 'Web Application',
+      cia: 'Confidentiality · Integrity',
+      difficulty: 'Beginner',
+      steps: 7,
+      path: 'modules/sqli_anatomy.html',
+      icon: 'database',
+      accent: 'amber',
+      summary:
+        'Watch unsanitized user input break out of SQL string literals to bypass authentication, extract tables via UNION queries, and see how prepared statements stop it cold.',
+      topics: ['Auth Bypass', 'UNION & Blind SQLi', 'Parameterized Queries']
+    },
+    {
+      id: 'xss',
+      number: '03',
+      title: 'Cross-Site Scripting (XSS)',
+      shortTitle: 'XSS',
+      category: 'Web Application',
+      cia: 'Confidentiality · Integrity',
+      difficulty: 'Beginner',
+      steps: 7,
+      path: 'modules/xss_anatomy.html',
+      icon: 'code-2',
+      accent: 'rose',
+      summary:
+        'Explore how injected JavaScript executes inside a victim’s trusted browser DOM to steal session tokens, and how output encoding, CSP, and HttpOnly cookies block it.',
+      topics: ['Stored & Reflected XSS', 'Session Hijacking', 'CSP & Output Encoding']
+    },
+    {
+      id: 'phishing',
+      number: '04',
+      title: 'Phishing & Credential Harvesting',
+      shortTitle: 'Phishing',
+      category: 'Human & Endpoint',
+      cia: 'Confidentiality · Access',
+      difficulty: 'Beginner',
+      steps: 7,
+      path: 'modules/phishing_anatomy.html',
+      icon: 'mail-warning',
+      accent: 'amber',
+      summary:
+        'Follow an end-to-end phishing campaign from lookalike domain registration and AitM proxy capture to account takeover—then defend with DMARC and FIDO2 passkeys.',
+      topics: ['Lookalike Domains', 'AitM MFA Capture', 'DMARC & FIDO2 Passkeys']
+    },
+    {
+      id: 'mitm',
+      number: '05',
+      title: 'Man-in-the-Middle (MitM)',
+      shortTitle: 'MitM & ARP',
+      category: 'Network',
+      cia: 'Confidentiality · Integrity',
+      difficulty: 'Intermediate',
+      steps: 7,
+      path: 'modules/mitm_anatomy.html',
+      icon: 'radio',
+      accent: 'sky',
+      summary:
+        'See how ARP cache poisoning silently reroutes local network traffic through an attacker for SSL stripping and packet sniffing, and how HSTS, TLS 1.3, and VPNs lock the channel.',
+      topics: ['ARP Spoofing', 'SSL Stripping', 'TLS 1.3 & HSTS']
+    },
+    {
+      id: 'ransomware',
+      number: '06',
+      title: 'Ransomware Attack Lifecycle',
+      shortTitle: 'Ransomware',
+      category: 'Human & Endpoint',
+      cia: 'Availability · Confidentiality',
+      difficulty: 'Intermediate',
+      steps: 7,
+      path: 'modules/ransomware_anatomy.html',
+      icon: 'lock',
+      accent: 'rose',
+      summary:
+        'Step through a modern double-extortion intrusion from initial foothold and lateral SMB movement to data exfiltration, mass encryption, and immutable backup recovery.',
+      topics: ['Lateral Movement', 'Double Extortion', 'EDR & Immutable Backups']
+    }
+  ];
+
+  function readStorage() {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function writeStorage(data) {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch (_) {
+      // Ignore storage failures in restricted contexts
+    }
+  }
+
+  const Progress = {
+    getAll() {
+      return readStorage();
+    },
+    get(moduleId) {
+      const all = readStorage();
+      return (
+        all[moduleId] || {
+          maxSlide: 0,
+          totalSlides: 7,
+          quizBest: null,
+          quizTotal: 3,
+          completed: false
+        }
+      );
+    },
+    recordSlide(moduleId, slideIdx, totalSlides) {
+      const all = readStorage();
+      const prev = all[moduleId] || {
+        maxSlide: 0,
+        totalSlides: totalSlides || 7,
+        quizBest: null,
+        quizTotal: 3,
+        completed: false
+      };
+      prev.maxSlide = Math.max(prev.maxSlide || 0, slideIdx);
+      prev.totalSlides = totalSlides || prev.totalSlides || 7;
+      prev.lastVisited = Date.now();
+      all[moduleId] = prev;
+      writeStorage(all);
+    },
+    recordQuiz(moduleId, score, total) {
+      const all = readStorage();
+      const prev = all[moduleId] || {
+        maxSlide: 6,
+        totalSlides: 7,
+        quizBest: null,
+        quizTotal: total,
+        completed: false
+      };
+      prev.quizBest = prev.quizBest === null ? score : Math.max(prev.quizBest, score);
+      prev.quizTotal = total;
+      prev.completed = prev.completed || score >= Math.ceil(total * 0.66);
+      prev.lastVisited = Date.now();
+      all[moduleId] = prev;
+      writeStorage(all);
+    },
+    resetAll() {
+      try {
+        window.localStorage.removeItem(STORAGE_KEY);
+      } catch (_) {
+        // Ignore
+      }
+    }
+  };
+
+  function initModuleNav(currentModuleId, rootPrefix) {
+    const slot = document.getElementById('module-nav-slot');
+    if (!slot) return;
+
+    const prefix = typeof rootPrefix === 'string' ? rootPrefix : '';
+    const progress = Progress.getAll();
+    const current = MODULES.find((m) => m.id === currentModuleId) || MODULES[0];
+
+    slot.innerHTML = `
+      <div class="flex items-center gap-1.5">
+        <a href="${prefix}index.html"
+           title="Back to All Modules"
+           class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700/80 transition">
+          <i data-lucide="layout-grid" class="w-3.5 h-3.5 text-sky-400"></i>
+          <span class="hidden sm:inline">Modules</span>
+        </a>
+        <div class="relative" id="hdht-switcher-wrap">
+          <button id="hdht-switcher-btn" type="button" aria-haspopup="true" aria-expanded="false"
+                  class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-900/90 hover:bg-slate-800 text-slate-200 border border-slate-700/80 transition cursor-pointer">
+            <span class="font-mono text-[10px] text-slate-400">${current.number}</span>
+            <span class="hidden md:inline max-w-[120px] truncate">${current.shortTitle}</span>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400"></i>
+          </button>
+          <div id="hdht-switcher-menu"
+               class="hidden absolute left-0 mt-2 w-72 rounded-xl bg-slate-950/95 border border-slate-700/90 shadow-2xl shadow-black/70 backdrop-blur-xl py-1.5 z-50">
+            <div class="px-3 py-1.5 border-b border-slate-800/90 flex items-center justify-between">
+              <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Swap Learning Module</span>
+              <a href="${prefix}index.html" class="text-[11px] text-sky-400 hover:text-sky-300 font-medium">View Hub →</a>
+            </div>
+            <div class="py-1 max-h-[70vh] overflow-y-auto">
+              ${MODULES.map((m) => {
+                const isCurrent = m.id === currentModuleId;
+                const p = progress[m.id];
+                const done = p && p.completed;
+                return `
+                  <a href="${prefix}${m.path}"
+                     class="flex items-center gap-2.5 px-3 py-2 text-xs transition ${
+                       isCurrent
+                         ? 'bg-sky-500/15 text-sky-200'
+                         : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
+                     }">
+                    <span class="font-mono text-[10px] w-5 shrink-0 ${isCurrent ? 'text-sky-400 font-semibold' : 'text-slate-500'}">${m.number}</span>
+                    <div class="min-w-0 flex-1">
+                      <div class="font-medium truncate">${m.title}</div>
+                      <div class="text-[10px] text-slate-400 truncate">${m.category} · ${m.cia}</div>
+                    </div>
+                    ${
+                      done
+                        ? '<span class="shrink-0 text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Done</span>'
+                        : isCurrent
+                          ? '<span class="shrink-0 w-1.5 h-1.5 rounded-full bg-sky-400"></span>'
+                          : ''
+                    }
+                  </a>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      window.lucide.createIcons();
+    }
+
+    const btn = document.getElementById('hdht-switcher-btn');
+    const menu = document.getElementById('hdht-switcher-menu');
+    const wrap = document.getElementById('hdht-switcher-wrap');
+
+    function setOpen(open) {
+      menu.classList.toggle('hidden', !open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setOpen(menu.classList.contains('hidden'));
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!wrap.contains(e.target)) setOpen(false);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') setOpen(false);
+    });
+  }
+
+  window.HDHT_MODULES = MODULES;
+  window.HDHTProgress = Progress;
+  window.initModuleNav = initModuleNav;
+})();

@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Man-in-the-Middle (MitM) Anatomy — Interactive Educational Slide Deck</title>
+  <meta name="description" content="Interactive 7-step educational lab visualizing ARP cache poisoning, silent network interception, SSL stripping, packet tampering, and defense via TLS 1.3, HSTS, and VPNs." />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+          },
+          colors: { obsidian: '#070B14', panel: '#0F172A', card: '#162033' }
+        }
+      }
+    };
+  </script>
+  <style>
+    html, body { background-color: #070B14; color: #E2E8F0; font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; overflow-x: hidden; }
+    .bg-cyber-grid {
+      background-image: linear-gradient(to right, rgba(56, 189, 248, 0.04) 1px, transparent 1px), linear-gradient(to bottom, rgba(56, 189, 248, 0.04) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+    input[type="range"] { -webkit-appearance: none; appearance: none; background: #1E293B; height: 6px; border-radius: 999px; outline: none; }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none; width: 16px; height: 16px; border-radius: 50%;
+      background: #38BDF8; cursor: pointer; border: 2px solid #0F172A; box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0B1120; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    @keyframes fadeSlideIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-slide-in { animation: fadeSlideIn 0.28s ease-out forwards; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-obsidian bg-cyber-grid selection:bg-sky-500/30 selection:text-sky-200">
+
+  <script src="../assets/modules.js"></script>
+
+  <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-obsidian/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div id="module-nav-slot" class="shrink-0"></div>
+        <div class="hidden sm:block h-5 w-px bg-slate-800"></div>
+        <div class="w-8 h-8 rounded-lg bg-sky-500/15 border border-sky-400/30 flex items-center justify-center shrink-0">
+          <i data-lucide="radio" class="w-4 h-4 text-sky-400"></i>
+        </div>
+        <div class="truncate">
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-semibold tracking-tight text-slate-100 truncate">Man-in-the-Middle (MitM)</h1>
+            <span class="hidden lg:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium uppercase tracking-wider bg-sky-500/10 text-sky-300 border border-sky-500/20">Interactive Lab</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hidden md:flex items-center gap-1.5" id="header-step-dots" aria-label="Slide navigation"></div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-open-quiz" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700/80 transition cursor-pointer">
+          <i data-lucide="graduation-cap" class="w-3.5 h-3.5 text-emerald-400"></i>
+          <span>Quiz</span>
+        </button>
+        <button id="btn-reset-slide" type="button" title="Reset current simulation" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/60 hover:bg-slate-700/80 text-slate-300 border border-slate-700/60 transition cursor-pointer">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Reset</span>
+        </button>
+      </div>
+    </div>
+    <div class="h-0.5 w-full bg-slate-900">
+      <div id="top-progress-bar" class="h-full bg-gradient-to-r from-sky-500 via-amber-400 to-rose-500 transition-all duration-300" style="width: 14.28%"></div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-6 flex flex-col gap-4">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 flex-1 items-stretch">
+
+      <section class="lg:col-span-7 flex flex-col bg-panel/90 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl shadow-black/40">
+        <div class="px-4 py-3 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-2 bg-slate-900/60">
+          <div class="flex items-center gap-2">
+            <span id="stage-status-dot" class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
+            <span class="text-xs font-mono uppercase tracking-wider text-slate-300">LIVE WIRE &amp; ROUTING STAGE</span>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] text-slate-400 font-mono">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-sky-400"></span>Direct</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-400"></span>ARP Spoof</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-rose-500"></span>Sniff/Tamper</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>Encrypted</span>
+          </div>
+        </div>
+
+        <div id="canvas-wrapper" class="relative w-full h-[300px] sm:h-[360px] lg:h-[400px] bg-obsidian/90 select-none">
+          <canvas id="sim-canvas" class="w-full h-full block"></canvas>
+          <div class="absolute top-3 left-3 pointer-events-none">
+            <div id="canvas-phase-pill" class="px-2.5 py-1 rounded-md text-[11px] font-mono font-medium bg-slate-900/85 border border-slate-700/80 text-sky-300 backdrop-blur-sm">
+              PHASE 01 // BASELINE
+            </div>
+          </div>
+          <div id="canvas-toast" class="hidden absolute bottom-3 left-3 right-3 sm:left-auto sm:right-3 sm:max-w-sm px-3.5 py-2.5 rounded-xl bg-slate-900/95 border border-rose-500/40 shadow-lg backdrop-blur-md text-xs font-mono text-rose-200 transition-all"></div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 border-t border-slate-800/80 bg-slate-900/50 divide-y sm:divide-y-0 sm:divide-x divide-slate-800/80">
+          <div class="p-3">
+            <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Traffic Path</div>
+            <div class="mt-0.5"><span id="metric-route" class="text-base sm:text-lg font-mono font-semibold text-sky-300">DIRECT</span></div>
+          </div>
+          <div class="p-3">
+            <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Transport</div>
+            <div class="mt-0.5"><span id="metric-enc" class="text-base sm:text-lg font-mono font-semibold text-emerald-400">HTTPS</span></div>
+          </div>
+          <div class="p-3">
+            <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Sniffed Pkts</div>
+            <div class="mt-0.5 flex items-baseline gap-1">
+              <span id="metric-sniffed" class="text-base sm:text-lg font-mono font-semibold text-slate-200">0</span>
+              <span class="text-[11px] font-mono text-slate-500">frames</span>
+            </div>
+          </div>
+          <div class="p-3">
+            <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Channel Trust</div>
+            <div class="mt-0.5 flex items-center gap-2">
+              <span id="metric-trust" class="text-base sm:text-lg font-mono font-semibold text-emerald-400">100%</span>
+              <div class="flex-1 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                <div id="metric-trust-bar" class="h-full bg-emerald-400 transition-all duration-300" style="width: 100%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-4 border-t border-slate-800/80 bg-card/60">
+          <div class="flex items-center gap-2 mb-2.5">
+            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-sky-400"></i>
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">Interactive Lab Controls</span>
+          </div>
+          <div id="slide-controls" class="flex flex-wrap items-center gap-3"></div>
+        </div>
+      </section>
+
+      <section class="lg:col-span-5 flex flex-col bg-panel/90 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl shadow-black/40">
+        <div id="slide-content-area" class="flex-1 p-5 sm:p-6 flex flex-col gap-4 overflow-y-auto animate-slide-in">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span id="slide-step-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-medium bg-sky-500/15 text-sky-300 border border-sky-500/30">Step 1 of 7</span>
+              <span id="slide-category-tag" class="text-xs font-mono text-slate-400">Baseline Operations</span>
+            </div>
+            <h2 id="slide-title" class="text-xl sm:text-2xl font-bold tracking-tight text-white">Normal Local Network Routing</h2>
+          </div>
+
+          <p id="slide-summary" class="text-sm sm:text-[15px] leading-relaxed text-slate-300">Loading...</p>
+
+          <div class="space-y-2">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">What's Happening Here</h3>
+            <ul id="slide-bullets" class="space-y-2 text-sm text-slate-300"></ul>
+          </div>
+
+          <div class="mt-auto rounded-xl bg-obsidian/90 border border-slate-800 p-3.5">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                <i data-lucide="terminal" class="w-3.5 h-3.5 text-sky-400"></i>
+                <span id="inspector-title">ARP Table &amp; Wire Capture</span>
+              </span>
+              <span id="inspector-badge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">L2 ARP / TLS</span>
+            </div>
+            <pre id="inspector-log" class="text-[11px] sm:text-xs font-mono leading-relaxed text-sky-200/90 whitespace-pre-wrap break-words"></pre>
+          </div>
+
+          <div id="slide-callout" class="rounded-xl p-3.5 bg-sky-500/10 border border-sky-500/20 flex items-start gap-2.5">
+            <i data-lucide="lightbulb" class="w-4 h-4 text-sky-400 shrink-0 mt-0.5"></i>
+            <p id="slide-takeaway" class="text-xs sm:text-[13px] leading-relaxed text-sky-100/90"></p>
+          </div>
+        </div>
+
+        <div class="px-5 py-3.5 border-t border-slate-800/80 bg-slate-900/70 flex items-center justify-between gap-3">
+          <button id="btn-prev" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-200 border border-slate-700 transition cursor-pointer">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            <span>Previous</span>
+          </button>
+          <div class="flex flex-col items-center">
+            <span id="footer-counter" class="text-xs font-mono font-medium text-slate-300">1 / 7</span>
+            <span class="hidden sm:inline text-[10px] text-slate-500">Use ← → arrow keys</span>
+          </div>
+          <button id="btn-next" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold shadow-lg shadow-sky-500/20 transition cursor-pointer">
+            <span id="btn-next-label">Next Step</span>
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <div class="flex md:hidden items-center justify-center gap-1.5 py-1" id="mobile-step-dots"></div>
+    <footer class="text-center text-[11px] text-slate-500 py-1">
+      Educational simulation only — visualizes local network interception, ARP spoofing, and cryptographic transport defenses.
+    </footer>
+  </main>
+
+  <div id="quiz-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="w-full max-w-lg bg-panel border border-slate-700 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="graduation-cap" class="w-5 h-5 text-emerald-400"></i>
+          <h3 class="text-base font-semibold text-white">Man-in-the-Middle Knowledge Check</h3>
+        </div>
+        <button id="btn-close-quiz" type="button" class="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="quiz-body" class="p-5 space-y-4"></div>
+    </div>
+  </div>
+
+  <script>
+    const SLIDES = [
+      {
+        id: 1,
+        phaseCode: 'PHASE 01 // BASELINE',
+        category: 'Baseline Operations',
+        badgeColor: 'sky',
+        title: 'Normal Local Network Routing',
+        summary: 'On a home, café, or office LAN, your laptop looks up the Default Gateway Router’s hardware MAC address via ARP (Address Resolution Protocol) and sends packets straight to the router, which forwards them to the internet.',
+        bullets: [
+          'ARP maps IP addresses (`192.168.1.1`) to physical MAC addresses (`AA:BB:CC:00:00:01`).',
+          'Traffic travels directly: Laptop → Gateway Router → Remote Web Server.',
+          'Because ARP was designed in 1982 for trusted LANs, it has NO built-in authentication!'
+        ],
+        inspectorTitle: 'Clean Local ARP Table',
+        inspectorBadge: 'ARP HEALTHY',
+        takeaway: 'Every device on a shared local network trusts unsolicited ARP announcements by default unless switch-level protection is enabled.',
+        getInspectorLog: () =>
+          `[ARP CACHE on Victim 192.168.1.25]\n  192.168.1.1 (Router) -> AA:BB:CC:00:00:01  [LEGIT]\n[ROUTE] Laptop -> Router -> Remote Server (Direct, 1 hop)`
+      },
+      {
+        id: 2,
+        phaseCode: 'PHASE 02 // LAN DISCOVERY',
+        category: 'Reconnaissance',
+        badgeColor: 'amber',
+        title: 'Local Network & Wi-Fi Discovery',
+        summary: 'The attacker joins the same unsegmented Wi-Fi or corporate subnet (or spins up a rogue "Free_Airport_WiFi" hotspot). They sweep the local subnet to discover active victims and the gateway router’s MAC address.',
+        bullets: [
+          'ARP requests quickly enumerate every online laptop and phone on `192.168.1.0/24`.',
+          'Alternatively, an "Evil Twin" Wi-Fi hotspot mimics a trusted café SSID to trick devices into auto-connecting.',
+          'The victim notices zero slowdown or popups during passive discovery.'
+        ],
+        inspectorTitle: 'Subnet Host Discovery',
+        inspectorBadge: 'ARP SCAN',
+        takeaway: 'Shared, untrusted public Wi-Fi networks without client isolation put your device on the same Layer-2 broadcast domain as potential attackers.',
+        getInspectorLog: (state) => {
+          if (state.positionMode === 'twin') {
+            return `[EVIL TWIN] Broadcasting SSID "Cafe_Guest_WiFi" (stronger RSSI -38dBm)\n[CLIENT]    Victim laptop auto-associated with Rogue Access Point!\n[STATUS]    Attacker now controls DNS + default gateway`;
+          }
+          return `[ARP SCAN]  192.168.1.1  -> AA:BB:CC:00:00:01 (Gateway Router)\n[ARP SCAN]  192.168.1.25 -> 11:22:33:44:55:25 (Target Laptop)\n[ARP SCAN]  192.168.1.99 -> DE:AD:BE:EF:00:99 (Attacker Host)`;
+        }
+      },
+      {
+        id: 3,
+        phaseCode: 'PHASE 03 // ARP POISONING',
+        category: 'Positioning',
+        badgeColor: 'amber',
+        title: 'ARP Cache Poisoning',
+        summary: 'The attacker sends forged ARP replies in both directions: telling the Victim "I am the Router" and telling the Router "I am the Victim." Both devices blindly overwrite their ARP caches with the attacker’s MAC address.',
+        bullets: [
+          'Forged ARP Reply → Victim: "`192.168.1.1` is at `DE:AD:BE:EF:00:99`" (Attacker MAC).',
+          'Forged ARP Reply → Router: "`192.168.1.25` is at `DE:AD:BE:EF:00:99`" (Attacker MAC).',
+          'Spoofed packets are re-sent every few seconds so the poisoned entries never expire.'
+        ],
+        inspectorTitle: 'Poisoned ARP Cache',
+        inspectorBadge: 'ARP SPOOFED',
+        takeaway: 'Because ARP is stateless, devices accept fake ARP replies even when they never asked a question.',
+        getInspectorLog: (state) =>
+          `[SPOOF -> VICTIM] 192.168.1.1  IS-AT DE:AD:BE:EF:00:99 (POISONED!)\n[SPOOF -> ROUTER] 192.168.1.25 IS-AT DE:AD:BE:EF:00:99 (POISONED!)\n[RATE]            Gratuitous ARP beacons sent: ${state.arpBeacons}`
+      },
+      {
+        id: 4,
+        phaseCode: 'PHASE 04 // INTERCEPTION',
+        category: 'On-Path Capture',
+        badgeColor: 'rose',
+        title: 'Silent Traffic Interception',
+        summary: 'By enabling IP forwarding, the attacker silently sits in the middle of the connection. Every packet from the victim detours through the attacker before reaching the router—keeping the victim’s internet working normally.',
+        bullets: [
+          'The victim’s web pages still load with only a tiny (+3 ms) latency bump.',
+          'All DNS lookups, unencrypted traffic, and TLS handshake metadata (SNI hostnames) flow right through the attacker.',
+          'Watch the topology canvas: traffic now arcs visibly through the Attacker Proxy!'
+        ],
+        inspectorTitle: 'Live MitM Packet Forwarder',
+        inspectorBadge: 'ON-PATH ACTIVE',
+        takeaway: 'A successful MitM attacker preserves connectivity via IP forwarding so the victim never suspects their traffic is being detoured.',
+        getInspectorLog: (state) =>
+          `[FORWARD] net.ipv4.ip_forward = 1 (Transparent relay active)\n[CAPTURE] Victim -> [ATTACKER] -> Router -> Remote Server\n[VISIBLE] DNS queries, HTTP headers, visited domains | Sniffed: ${state.sniffedCount} pkts`
+      },
+      {
+        id: 5,
+        phaseCode: 'PHASE 05 // SSL STRIPPING',
+        category: 'Exploitation',
+        badgeColor: 'rose',
+        title: 'SSL Stripping & Plaintext Sniffing',
+        summary: 'When a user types `bank.example` without `https://`, the browser first makes a plain HTTP request. An on-path attacker intercepts that redirect, holds an HTTPS session with the real server, and feeds downgraded HTTP back to the victim!',
+        bullets: [
+          'Without HSTS, the browser accepts plain `http://` and transmits passwords or cookies in readable cleartext.',
+          'If the attacker tries forging an HTTPS certificate directly, modern browsers show a loud red certificate warning.',
+          'Toggle between HTTP Cleartext and Forged Cert below to compare what the attacker sees.'
+        ],
+        inspectorTitle: 'Sniffed Wire Payload',
+        inspectorBadge: 'PLAINTEXT LEAK',
+        takeaway: 'Always verify HTTPS—and never click "Proceed anyway" through an unexpected browser TLS certificate warning!',
+        getInspectorLog: (state) => {
+          if (state.sniffMode === 'strip') {
+            return `[SSLSTRIP] Intercepted 301 Redirect http:// -> https://bank.example\n[DOWNGRADE] Serving plain HTTP to victim while proxying HTTPS upstream\n[SNIFFED]  POST /login -> user=alex&pass=Winter2026!&sid=44ab91 (PLAINTEXT!)`;
+          }
+          return `[FORGE]    Attacker presented self-signed cert for bank.example\n[BROWSER]  NET::ERR_CERT_AUTHORITY_INVALID (Big red warning shown!)\n[RISK]     Only succeeds if victim manually clicks "Proceed anyway"`;
+        }
+      },
+      {
+        id: 6,
+        phaseCode: 'PHASE 06 // TAMPERING',
+        category: 'Active Modification',
+        badgeColor: 'rose',
+        title: 'Session Tampering & Payload Injection',
+        summary: 'An on-path attacker isn’t limited to passive eavesdropping. On any unencrypted or downgraded channel, they can rewrite responses in flight—injecting malicious JavaScript, trojanizing software updates, or altering form targets.',
+        bullets: [
+          'DNS Spoofing redirects specific domains to attacker-controlled IP addresses.',
+          'Response Modification swaps a legitimate installer download for a trojanized binary.',
+          'Both Confidentiality (sniffing) and Integrity (tampering) are completely lost on unauthenticated channels.'
+        ],
+        inspectorTitle: 'In-Flight Packet Tamper Log',
+        inspectorBadge: 'INTEGRITY LOST',
+        takeaway: 'Encryption without integrity/authentication isn’t enough—modern TLS protects both secrecy AND guarantees packets were not altered in transit.',
+        getInspectorLog: (state) =>
+          `[MITM PROXY] Modifying HTTP response stream in transit...\n[EVENT]      ${state.lastTamperEvent}\n[COUNT]      Tampered in-flight payloads injected: ${state.tamperCount}`
+      },
+      {
+        id: 7,
+        phaseCode: 'PHASE 07 // MITIGATION',
+        category: 'Defense in Depth',
+        badgeColor: 'emerald',
+        title: 'Mitigation: TLS 1.3, HSTS & VPN',
+        summary: 'Modern cryptography assumes the network wire is hostile. Even if an attacker successfully poisons ARP on public Wi-Fi, strict end-to-end encryption renders intercepted packets unreadable and tamper-proof. Toggle each layer below.',
+        bullets: [
+          'HTTPS + HSTS Preload forces browsers to ONLY use TLS 1.3—blocking SSL stripping before the first packet leaves.',
+          'Encrypted VPN Tunnels wrap all device traffic (including DNS) so local Wi-Fi attackers see only encrypted UDP blobs.',
+          'Dynamic ARP Inspection (DAI) & Client Isolation on managed switches block ARP spoofing at Layer 2.'
+        ],
+        inspectorTitle: 'Cryptographic Channel Monitor',
+        inspectorBadge: 'TLS 1.3 LOCKED',
+        takeaway: 'With HSTS + TLS 1.3 + a trusted VPN on untrusted Wi-Fi, an on-path attacker sees only opaque ciphertext and cannot tamper with a single byte.',
+        getInspectorLog: (state) => {
+          const active = [];
+          if (state.defenses.hsts) active.push('TLS1.3+HSTS');
+          if (state.defenses.vpn) active.push('WIREGUARD_VPN');
+          if (state.defenses.dai) active.push('SWITCH_DAI');
+          if (active.length === 0) {
+            return `[EXPOSED] All channel defenses OFF — SSL Strip & ARP Poisoning capturing plaintext!\n[ACTION]  Enable TLS 1.3 + HSTS, VPN Tunnel, and Switch DAI below.`;
+          }
+          const lines = [`[SHIELDS] Active: ${active.join(' + ')}`];
+          if (state.defenses.hsts) lines.push(`[HSTS]    Refused HTTP downgrade -> Forced TLS 1.3 AEAD encryption`);
+          if (state.defenses.vpn) lines.push(`[VPN]     All LAN frames encapsulated in encrypted tunnel (DNS hidden)`);
+          if (state.defenses.dai) lines.push(`[SWITCH]  DAI dropped forged ARP packet from port Fa0/14`);
+          return lines.join('\n');
+        }
+      }
+    ];
+
+    const QUIZ_QUESTIONS = [
+      {
+        q: 'Why does ARP Cache Poisoning work on an unprotected local network?',
+        options: [
+          'Because ARP is a stateless protocol with no built-in authentication, so hosts blindly trust forged IP-to-MAC replies',
+          'Because routers turn off firewalls whenever Wi-Fi is used',
+          'Because ARP encrypts packets with weak passwords'
+        ],
+        correct: 0,
+        explanation: 'Standard ARP has no cryptographic verification—devices update their ARP cache whenever they receive a forged reply.'
+      },
+      {
+        q: 'How does HSTS (HTTP Strict Transport Security) defeat SSL Stripping attacks?',
+        options: [
+          'By blocking all Wi-Fi networks',
+          'By instructing the browser to exclusively use HTTPS and refuse any plain HTTP downgrade for that domain',
+          'By hiding the user’s MAC address'
+        ],
+        correct: 1,
+        explanation: 'HSTS (especially HSTS Preload) makes the browser upgrade directly to HTTPS internally so an attacker never gets an unencrypted initial request to strip.'
+      },
+      {
+        q: 'What should you do if your browser displays a sudden TLS Certificate Warning on public Wi-Fi?',
+        options: [
+          'Click "Proceed anyway" to make the page load faster',
+          'Stop immediately—someone on the network may be attempting a Man-in-the-Middle interception with a forged certificate',
+          'Disable HTTPS in browser settings'
+        ],
+        correct: 1,
+        explanation: 'A certificate mismatch on a known site is a classic sign of a captive portal or active MitM interception; never bypass certificate validation.'
+      }
+    ];
+
+    const state = {
+      currentSlide: 0,
+      positionMode: 'arp',
+      arpBeacons: 12,
+      sniffedCount: 48,
+      sniffMode: 'strip',
+      tamperCount: 1,
+      lastTamperEvent: 'Injected rogue <script> into unencrypted http://news.example response',
+      defenses: { hsts: true, vpn: true, dai: true },
+      quizIndex: 0, quizScore: 0, quizAnswered: false, quizSelected: null
+    };
+
+    function getDefenseStrength() {
+      let s = 0;
+      if (state.defenses.hsts) s += 0.45;
+      if (state.defenses.vpn) s += 0.35;
+      if (state.defenses.dai) s += 0.20;
+      return Math.min(1, s);
+    }
+
+    // =========================================================================
+    // CANVAS SIMULATION ENGINE
+    // =========================================================================
+    const canvas = document.getElementById('sim-canvas');
+    const ctx = canvas.getContext('2d');
+    const wrapper = document.getElementById('canvas-wrapper');
+    let cw = 600, ch = 360, dpr = 1, animId = null, frameCount = 0;
+    let packets = [], ripples = [];
+
+    function resizeCanvas() {
+      const rect = wrapper.getBoundingClientRect();
+      cw = Math.max(300, rect.width); ch = Math.max(260, rect.height);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = cw * dpr; canvas.height = ch * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function getPos(idx) {
+      const onPath = idx >= 3 && idx <= 5;
+      return {
+        victim: { x: cw * 0.13, y: ch * 0.42 },
+        attacker: { x: cw * 0.38, y: onPath ? ch * 0.42 : ch * 0.78 },
+        router: { x: cw * 0.63, y: ch * 0.42 },
+        server: { x: cw * 0.87, y: ch * 0.42 }
+      };
+    }
+
+    function spawnPacket(from, to, type, speed = 0.022, label = '', nextHop = null) {
+      packets.push({ sx: from.x, sy: from.y, tx: to.x, ty: to.y, x: from.x, y: from.y, t: 0, speed: speed * (0.9 + Math.random() * 0.2), type, label, nextHop });
+    }
+    function addRipple(x, y, color, maxR = 38) { ripples.push({ x, y, r: 6, maxR, color, alpha: 0.9 }); }
+
+    function stepSimulation() {
+      frameCount++;
+      const idx = state.currentSlide;
+      const p = getPos(idx);
+      ctx.clearRect(0, 0, cw, ch);
+
+      const mitmActive = (idx >= 3 && idx <= 5) || (idx === 6 && getDefenseStrength() < 0.4);
+      const encrypted = idx === 6 && (state.defenses.hsts || state.defenses.vpn);
+
+      // Encrypted VPN/TLS Tunnel band on Slide 7
+      if (idx === 6 && encrypted) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(16, 185, 129, 0.22)';
+        ctx.lineWidth = 28;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(p.victim.x, p.victim.y);
+        ctx.lineTo(p.server.x, p.server.y);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(16, 185, 129, 0.55)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(p.victim.x, p.victim.y - 14);
+        ctx.lineTo(p.server.x, p.server.y - 14);
+        ctx.moveTo(p.victim.x, p.victim.y + 14);
+        ctx.lineTo(p.server.x, p.server.y + 14);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+
+      // Spawn packets
+      if (idx === 0) {
+        if (frameCount % 36 === 0) spawnPacket(p.victim, p.router, 'legit', 0.022, 'HTTPS', p.server);
+      } else if (idx === 1) {
+        if (frameCount % 34 === 0) {
+          spawnPacket(p.attacker, p.victim, 'arp', 0.024, 'WHO-HAS');
+          spawnPacket(p.attacker, p.router, 'arp', 0.024, 'SCAN');
+        }
+        if (frameCount % 48 === 0) spawnPacket(p.victim, p.router, 'legit', 0.02, '', p.server);
+      } else if (idx === 2) {
+        if (frameCount % 26 === 0) {
+          spawnPacket(p.attacker, p.victim, 'arp', 0.026, 'IS-AT');
+          spawnPacket(p.attacker, p.router, 'arp', 0.026, 'IS-AT');
+        }
+      } else if (idx === 3) {
+        if (frameCount % 26 === 0) spawnPacket(p.victim, p.attacker, 'sniff', 0.026, 'DETOUR', p.router);
+      } else if (idx === 4) {
+        const lbl = state.sniffMode === 'strip' ? 'HTTP' : 'CERT?';
+        if (frameCount % 24 === 0) spawnPacket(p.victim, p.attacker, 'sniff', 0.026, lbl, p.router);
+      } else if (idx === 5) {
+        if (frameCount % 24 === 0) spawnPacket(p.server, p.router, 'tamper', 0.026, 'RESP', p.attacker);
+      } else if (idx === 6) {
+        if (frameCount % 28 === 0) {
+          spawnPacket(p.victim, p.router, encrypted ? 'encrypted' : 'sniff', 0.024, encrypted ? 'AES-GCM' : 'HTTP', p.server);
+        }
+        if (frameCount % 46 === 0) {
+          spawnPacket(p.attacker, p.router, state.defenses.dai ? 'blocked' : 'arp', 0.024, state.defenses.dai ? 'DAI DROP' : 'ARP');
+        }
+      }
+
+      // Draw topology links
+      ctx.save();
+      ctx.lineWidth = 1.8;
+      if (idx >= 3 && idx <= 5) {
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.38)';
+        drawLine(p.victim, p.attacker);
+        drawLine(p.attacker, p.router);
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.3)';
+        drawLine(p.router, p.server);
+      } else {
+        ctx.strokeStyle = encrypted ? 'rgba(16, 185, 129, 0.45)' : 'rgba(56, 189, 248, 0.28)';
+        drawLine(p.victim, p.router);
+        drawLine(p.router, p.server);
+        if (idx >= 1) {
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = idx === 6 && state.defenses.dai ? 'rgba(100, 116, 139, 0.25)' : 'rgba(245, 158, 11, 0.3)';
+          drawLine(p.attacker, p.victim);
+          drawLine(p.attacker, p.router);
+          ctx.setLineDash([]);
+        }
+      }
+      ctx.restore();
+
+      // Ripples
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const rp = ripples[i];
+        rp.r += 1.4; rp.alpha -= 0.025;
+        if (rp.alpha <= 0 || rp.r >= rp.maxR) { ripples.splice(i, 1); continue; }
+        ctx.save(); ctx.strokeStyle = rp.color; ctx.globalAlpha = rp.alpha; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      }
+
+      // Packets
+      for (let i = packets.length - 1; i >= 0; i--) {
+        const pk = packets[i];
+        pk.t += pk.speed;
+        if (pk.t >= 1) {
+          if (pk.type === 'blocked') {
+            addRipple(p.router.x, p.router.y, '#10B981', 24);
+          } else if (pk.nextHop) {
+            if (Math.hypot(pk.tx - p.attacker.x, pk.ty - p.attacker.y) < 5) {
+              addRipple(p.attacker.x, p.attacker.y, '#F43F5E', 24);
+              const nextOfNext = pk.type === 'tamper' ? null : p.server;
+              const dest = pk.type === 'tamper' ? p.victim : p.router;
+              spawnPacket(p.attacker, dest, pk.type === 'tamper' ? 'tamper' : 'sniff', 0.026, pk.type === 'tamper' ? 'MODIFIED' : 'RELAY', nextOfNext);
+            } else if (Math.hypot(pk.tx - p.router.x, pk.ty - p.router.y) < 5) {
+              spawnPacket(p.router, pk.nextHop, pk.type, 0.026, pk.label);
+            }
+          } else if (pk.type === 'arp') {
+            addRipple(pk.tx, pk.ty, '#F59E0B', 22);
+          } else if (pk.type === 'tamper') {
+            addRipple(p.victim.x, p.victim.y, '#F43F5E', 28);
+          }
+          packets.splice(i, 1);
+          continue;
+        }
+        pk.x = pk.sx + (pk.tx - pk.sx) * pk.t;
+        pk.y = pk.sy + (pk.ty - pk.sy) * pk.t;
+        const cMap = { legit: '#38BDF8', arp: '#FBBF24', sniff: '#FB7185', tamper: '#F43F5E', encrypted: '#10B981', blocked: '#10B981' };
+        const col = cMap[pk.type] || '#38BDF8';
+        ctx.save();
+        ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 8;
+        ctx.beginPath(); ctx.arc(pk.x, pk.y, 3.8, 0, Math.PI * 2); ctx.fill();
+        if (pk.label && pk.t > 0.22 && pk.t < 0.78) {
+          ctx.shadowBlur = 0; ctx.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace';
+          ctx.fillStyle = '#E2E8F0'; ctx.textAlign = 'center'; ctx.fillText(pk.label, pk.x, pk.y - 8);
+        }
+        ctx.restore();
+      }
+      if (packets.length > 180) packets.splice(0, packets.length - 180);
+
+      // Nodes
+      drawCircleNode(p.victim.x, p.victim.y, 17, '#0F172A', encrypted ? '#10B981' : '#38BDF8', 'Victim Laptop', encrypted ? '#6EE7B7' : '#7DD3FC');
+      if (idx >= 1) {
+        const atkStroke = mitmActive ? '#F43F5E' : '#F59E0B';
+        drawCircleNode(p.attacker.x, p.attacker.y, 17, '#1E1B2E', atkStroke, idx >= 3 && idx <= 5 ? 'MitM Proxy' : 'Attacker', mitmActive ? '#FDA4AF' : '#FCD34D');
+      }
+      drawBoxNode(p.router.x, p.router.y, 68, 42, idx === 6 && state.defenses.dai ? '#10B981' : idx === 2 ? '#F59E0B' : '#38BDF8', 'Gateway', idx === 6 && state.defenses.dai ? 'DAI ON' : '.1.1');
+      drawBoxNode(p.server.x, p.server.y, 72, 46, encrypted ? '#10B981' : '#38BDF8', 'Web Server', encrypted ? 'TLS 1.3' : 'bank.ex');
+
+      animId = requestAnimationFrame(stepSimulation);
+    }
+
+    function drawLine(a, b) { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+    function drawBoxNode(x, y, w, h, stroke, title, sub) {
+      ctx.save(); roundRect(ctx, x - w / 2, y - h / 2, w, h, 9);
+      ctx.fillStyle = '#0F172A'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = stroke; ctx.stroke();
+      ctx.fillStyle = '#E2E8F0'; ctx.font = '600 10px Inter, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(title, x, y - 2);
+      ctx.fillStyle = stroke; ctx.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace'; ctx.fillText(sub, x, y + 12);
+      ctx.restore();
+    }
+    function drawCircleNode(x, y, r, fill, stroke, label, labelColor) {
+      ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = stroke; ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y, r * 0.35, 0, Math.PI * 2); ctx.fillStyle = stroke; ctx.fill();
+      ctx.fillStyle = labelColor; ctx.font = '600 10px ui-monospace, SFMono-Regular, Menlo, monospace'; ctx.textAlign = 'center';
+      ctx.fillText(label, x, y + r + 14); ctx.restore();
+    }
+    function roundRect(c, x, y, w, h, r) {
+      c.beginPath(); c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.quadraticCurveTo(x + w, y, x + w, y + r);
+      c.lineTo(x + w, y + h - r); c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      c.lineTo(x + r, y + h); c.quadraticCurveTo(x, y + h, x, y + h - r);
+      c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y); c.closePath();
+    }
+
+    function computeTelemetry() {
+      const idx = state.currentSlide;
+      if (idx === 0) return { route: 'DIRECT', enc: 'HTTPS', sniffed: '0', trust: 100, status: 'healthy' };
+      if (idx === 1) return { route: 'LAN SCAN', enc: 'HTTPS', sniffed: '0', trust: 88, status: 'warn' };
+      if (idx === 2) return { route: 'POISONED', enc: 'MIXED', sniffed: '0', trust: 58, status: 'warn' };
+      if (idx === 3) return { route: 'MITM HOP', enc: 'META LEAK', sniffed: `${state.sniffedCount}`, trust: 34, status: 'danger' };
+      if (idx === 4) return { route: 'MITM HOP', enc: state.sniffMode === 'strip' ? 'STRIPPED' : 'BAD CERT', sniffed: `${state.sniffedCount + 34}`, trust: state.sniffMode === 'strip' ? 14 : 52, status: 'danger' };
+      if (idx === 5) return { route: 'TAMPERED', enc: 'BROKEN', sniffed: `${state.sniffedCount + 72}`, trust: 8, status: 'danger' };
+      const def = getDefenseStrength();
+      return {
+        route: state.defenses.dai ? 'DIRECT' : 'HOSTILE LAN',
+        enc: state.defenses.hsts && state.defenses.vpn ? 'TLS1.3+VPN' : state.defenses.hsts ? 'TLS 1.3' : state.defenses.vpn ? 'VPN ONLY' : 'PLAIN HTTP',
+        sniffed: state.defenses.hsts || state.defenses.vpn ? '0 (CIPHER)' : '64',
+        trust: Math.round(12 + def * 88),
+        status: def >= 0.75 ? 'healthy' : def >= 0.35 ? 'warn' : 'danger'
+      };
+    }
+
+    function updateTelemetryUI() {
+      const t = computeTelemetry();
+      const rEl = document.getElementById('metric-route');
+      const eEl = document.getElementById('metric-enc');
+      const sEl = document.getElementById('metric-sniffed');
+      const trEl = document.getElementById('metric-trust');
+      const trBar = document.getElementById('metric-trust-bar');
+      rEl.textContent = t.route; eEl.textContent = t.enc; sEl.textContent = t.sniffed;
+      trEl.textContent = `${t.trust}%`; trBar.style.width = `${t.trust}%`;
+      const cMap = { healthy: { text: 'text-emerald-400', bar: 'bg-emerald-400' }, warn: { text: 'text-amber-400', bar: 'bg-amber-400' }, danger: { text: 'text-rose-400', bar: 'bg-rose-500' } };
+      const c = cMap[t.status];
+      rEl.className = `text-base sm:text-lg font-mono font-semibold ${t.status === 'healthy' ? 'text-sky-300' : c.text}`;
+      eEl.className = `text-base sm:text-lg font-mono font-semibold ${c.text}`;
+      trEl.className = `text-base sm:text-lg font-mono font-semibold ${c.text}`;
+      trBar.className = `h-full transition-all duration-300 ${c.bar}`;
+      document.getElementById('inspector-log').textContent = SLIDES[state.currentSlide].getInspectorLog(state);
+    }
+
+    function showCanvasToast(message, tone = 'rose') {
+      const toast = document.getElementById('canvas-toast');
+      toast.textContent = message;
+      toast.className = `absolute bottom-3 left-3 right-3 sm:left-auto sm:right-3 sm:max-w-sm px-3.5 py-2.5 rounded-xl bg-slate-900/95 shadow-lg backdrop-blur-md text-xs font-mono transition-all border ${
+        tone === 'emerald' ? 'border-emerald-500/40 text-emerald-200' : tone === 'amber' ? 'border-amber-500/40 text-amber-200' : 'border-rose-500/40 text-rose-200'
+      }`;
+      toast.classList.remove('hidden');
+      clearTimeout(showCanvasToast._timer);
+      showCanvasToast._timer = setTimeout(() => toast.classList.add('hidden'), 3600);
+    }
+
+    function renderSlideControls() {
+      const container = document.getElementById('slide-controls');
+      const idx = state.currentSlide;
+      container.innerHTML = '';
+
+      if (idx === 0) {
+        container.innerHTML = `<button id="ctrl-ping" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 transition cursor-pointer">Send Normal Request</button>`;
+        document.getElementById('ctrl-ping').addEventListener('click', () => {
+          const p = getPos(0); spawnPacket(p.victim, p.router, 'legit', 0.026, 'HTTPS', p.server);
+          showCanvasToast('Direct path verified: Laptop -> Router -> Web Server.', 'emerald');
+        });
+      } else if (idx === 1) {
+        container.innerHTML = `
+          <div class="inline-flex rounded-lg bg-slate-900 p-0.5 border border-slate-700/80">
+            <button id="ctrl-m-arp" type="button" class="px-3 py-1.5 rounded-md text-xs font-medium transition cursor-pointer ${state.positionMode === 'arp' ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'text-slate-400 hover:text-slate-200'}">LAN ARP Scan</button>
+            <button id="ctrl-m-twin" type="button" class="px-3 py-1.5 rounded-md text-xs font-medium transition cursor-pointer ${state.positionMode === 'twin' ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'text-slate-400 hover:text-slate-200'}">Evil Twin Wi-Fi</button>
+          </div>`;
+        document.getElementById('ctrl-m-arp').addEventListener('click', () => { state.positionMode = 'arp'; renderSlideControls(); updateTelemetryUI(); });
+        document.getElementById('ctrl-m-twin').addEventListener('click', () => { state.positionMode = 'twin'; renderSlideControls(); updateTelemetryUI(); });
+      } else if (idx === 2) {
+        container.innerHTML = `
+          <button id="ctrl-arp-burst" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition cursor-pointer">Send Forged ARP Replies</button>
+          <span class="text-xs font-mono text-amber-300">Spoofed beacons: <strong>${state.arpBeacons}</strong></span>`;
+        document.getElementById('ctrl-arp-burst').addEventListener('click', () => {
+          state.arpBeacons += 4;
+          const p = getPos(2); spawnPacket(p.attacker, p.victim, 'arp', 0.03, 'POISON'); spawnPacket(p.attacker, p.router, 'arp', 0.03, 'POISON');
+          renderSlideControls(); updateTelemetryUI();
+          showCanvasToast('Both victim and router ARP caches overwritten with attacker MAC!', 'amber');
+        });
+      } else if (idx === 3) {
+        container.innerHTML = `<button id="ctrl-sniff-burst" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 transition cursor-pointer">Capture Detoured Packet</button>`;
+        document.getElementById('ctrl-sniff-burst').addEventListener('click', () => {
+          state.sniffedCount += 12;
+          const p = getPos(3); spawnPacket(p.victim, p.attacker, 'sniff', 0.028, 'CAPTURE', p.router);
+          updateTelemetryUI();
+          showCanvasToast('Packet silently intercepted & forwarded—victim notices no outage!', 'rose');
+        });
+      } else if (idx === 4) {
+        container.innerHTML = `
+          <div class="inline-flex rounded-lg bg-slate-900 p-0.5 border border-slate-700/80">
+            <button id="ctrl-s-strip" type="button" class="px-3 py-1.5 rounded-md text-xs font-medium transition cursor-pointer ${state.sniffMode === 'strip' ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30' : 'text-slate-400 hover:text-slate-200'}">SSL Strip (HTTP)</button>
+            <button id="ctrl-s-forge" type="button" class="px-3 py-1.5 rounded-md text-xs font-medium transition cursor-pointer ${state.sniffMode === 'forge' ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'text-slate-400 hover:text-slate-200'}">Forged TLS Cert</button>
+          </div>`;
+        document.getElementById('ctrl-s-strip').addEventListener('click', () => { state.sniffMode = 'strip'; renderSlideControls(); updateTelemetryUI(); });
+        document.getElementById('ctrl-s-forge').addEventListener('click', () => { state.sniffMode = 'forge'; renderSlideControls(); updateTelemetryUI(); showCanvasToast('Browser blocks forged cert with ERR_CERT_AUTHORITY_INVALID!', 'amber'); });
+      } else if (idx === 5) {
+        container.innerHTML = `
+          <button id="ctrl-t-js" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/35 transition cursor-pointer">Inject Script in HTTP</button>
+          <button id="ctrl-t-dns" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/35 transition cursor-pointer">Spoof DNS Answer</button>`;
+        document.getElementById('ctrl-t-js').addEventListener('click', () => {
+          state.tamperCount++; state.lastTamperEvent = 'Rewrote HTTP body in transit: injected credential harvester script';
+          const p = getPos(5); spawnPacket(p.attacker, p.victim, 'tamper', 0.028, 'INJECT');
+          updateTelemetryUI(); showCanvasToast('Unencrypted HTTP response altered in flight!', 'rose');
+        });
+        document.getElementById('ctrl-t-dns').addEventListener('click', () => {
+          state.tamperCount++; state.lastTamperEvent = 'Forged UDP/53 DNS reply: update.vendor.ex -> 198.51.100.66';
+          const p = getPos(5); spawnPacket(p.attacker, p.victim, 'tamper', 0.028, 'FAKE DNS');
+          updateTelemetryUI(); showCanvasToast('Plaintext DNS query spoofed to attacker IP!', 'amber');
+        });
+      } else if (idx === 6) {
+        const defs = [
+          { key: 'hsts', label: 'TLS 1.3 + HSTS', sub: 'Stops SSL Strip' },
+          { key: 'vpn', label: 'Encrypted VPN', sub: 'Hides All LAN/DNS' },
+          { key: 'dai', label: 'Switch DAI / Isolation', sub: 'Blocks ARP Spoof' }
+        ];
+        container.innerHTML = defs.map((d) => {
+          const on = state.defenses[d.key];
+          return `<button data-def="${d.key}" type="button" class="ctrl-def-btn inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer ${on ? 'bg-emerald-500/20 text-emerald-200 border-emerald-500/40' : 'bg-slate-900 text-slate-400 border-slate-700 hover:text-slate-200'}"><span class="w-2 h-2 rounded-full ${on ? 'bg-emerald-400' : 'bg-slate-600'}"></span><span>${d.label}</span><span class="text-[10px] font-mono opacity-75">${d.sub}</span></button>`;
+        }).join('');
+        container.querySelectorAll('.ctrl-def-btn').forEach((btn) => btn.addEventListener('click', () => {
+          state.defenses[btn.dataset.def] = !state.defenses[btn.dataset.def];
+          renderSlideControls(); updateTelemetryUI();
+          if (getDefenseStrength() === 1) showCanvasToast('Full end-to-end encryption + Layer-2 ARP defense active!', 'emerald');
+        }));
+      }
+    }
+
+    function renderStepDots() {
+      const html = SLIDES.map((s, i) => {
+        const active = i === state.currentSlide, completed = i < state.currentSlide;
+        return `<button type="button" data-slide-idx="${i}" title="Step ${s.id}: ${s.title}" class="step-dot-btn h-2.5 rounded-full transition-all duration-200 cursor-pointer ${active ? 'w-7 bg-sky-400 shadow-sm shadow-sky-400/50' : completed ? 'w-2.5 bg-sky-500/50 hover:bg-sky-400/80' : 'w-2.5 bg-slate-700 hover:bg-slate-500'}" aria-label="Go to slide ${s.id}: ${s.title}"></button>`;
+      }).join('');
+      document.getElementById('header-step-dots').innerHTML = html;
+      document.getElementById('mobile-step-dots').innerHTML = html;
+      document.querySelectorAll('.step-dot-btn').forEach((btn) => btn.addEventListener('click', () => goToSlide(Number(btn.dataset.slideIdx))));
+    }
+
+    function renderSlide() {
+      const slide = SLIDES[state.currentSlide], total = SLIDES.length;
+      packets = []; ripples = [];
+      document.getElementById('top-progress-bar').style.width = `${((state.currentSlide + 1) / total) * 100}%`;
+      const badgeStyles = { sky: 'bg-sky-500/15 text-sky-300 border-sky-500/30', amber: 'bg-amber-500/15 text-amber-300 border-amber-500/30', rose: 'bg-rose-500/15 text-rose-300 border-rose-500/30', emerald: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' };
+      const dotStyles = { sky: 'bg-sky-400', amber: 'bg-amber-400', rose: 'bg-rose-500', emerald: 'bg-emerald-400' };
+      const stepBadge = document.getElementById('slide-step-badge');
+      stepBadge.className = `inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-medium border ${badgeStyles[slide.badgeColor]}`;
+      stepBadge.textContent = `Step ${slide.id} of ${total}`;
+      document.getElementById('stage-status-dot').className = `w-2 h-2 rounded-full animate-pulse ${dotStyles[slide.badgeColor]}`;
+      document.getElementById('canvas-phase-pill').textContent = slide.phaseCode;
+      document.getElementById('slide-category-tag').textContent = slide.category;
+      document.getElementById('slide-title').textContent = slide.title;
+      document.getElementById('slide-summary').textContent = slide.summary;
+      document.getElementById('inspector-title').textContent = slide.inspectorTitle;
+      document.getElementById('inspector-badge').textContent = slide.inspectorBadge;
+      document.getElementById('slide-takeaway').textContent = slide.takeaway;
+      document.getElementById('slide-bullets').innerHTML = slide.bullets.map((b) => `<li class="flex items-start gap-2.5"><span class="w-1.5 h-1.5 rounded-full mt-2 shrink-0 ${dotStyles[slide.badgeColor]}"></span><span class="leading-relaxed">${b}</span></li>`).join('');
+      const contentArea = document.getElementById('slide-content-area');
+      contentArea.classList.remove('animate-slide-in'); void contentArea.offsetWidth; contentArea.classList.add('animate-slide-in');
+      document.getElementById('footer-counter').textContent = `${slide.id} / ${total}`;
+      document.getElementById('btn-prev').disabled = state.currentSlide === 0;
+      document.getElementById('btn-next-label').textContent = state.currentSlide === total - 1 ? 'Take Quiz' : 'Next Step';
+      renderStepDots(); renderSlideControls(); updateTelemetryUI();
+      if (window.HDHTProgress) window.HDHTProgress.recordSlide('mitm', state.currentSlide, total);
+    }
+
+    function goToSlide(index) { if (index >= 0 && index < SLIDES.length) { state.currentSlide = index; renderSlide(); } }
+
+    function openQuiz() { state.quizIndex = 0; state.quizScore = 0; state.quizAnswered = false; state.quizSelected = null; document.getElementById('quiz-modal').classList.remove('hidden'); renderQuiz(); }
+    function closeQuiz() { document.getElementById('quiz-modal').classList.add('hidden'); }
+    function renderQuiz() {
+      const body = document.getElementById('quiz-body');
+      if (state.quizIndex >= QUIZ_QUESTIONS.length) {
+        if (window.HDHTProgress) window.HDHTProgress.recordQuiz('mitm', state.quizScore, QUIZ_QUESTIONS.length);
+        body.innerHTML = `
+          <div class="text-center py-4 space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center mx-auto"><i data-lucide="award" class="w-6 h-6 text-emerald-400"></i></div>
+            <h4 class="text-lg font-bold text-white">Quiz Complete!</h4>
+            <p class="text-sm text-slate-300">You scored <strong class="text-emerald-400 font-mono">${state.quizScore} / ${QUIZ_QUESTIONS.length}</strong> on Man-in-the-Middle attacks and transport security.</p>
+            <div class="pt-2 flex items-center justify-center gap-2">
+              <button id="quiz-retry" type="button" class="px-4 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer">Retry Quiz</button>
+              <a href="../index.html" class="px-4 py-2 rounded-xl text-xs font-semibold bg-sky-500 hover:bg-sky-400 text-slate-950">All Modules</a>
+            </div>
+          </div>`;
+        lucide.createIcons();
+        document.getElementById('quiz-retry').addEventListener('click', openQuiz);
+        return;
+      }
+      const item = QUIZ_QUESTIONS[state.quizIndex];
+      body.innerHTML = `
+        <div class="flex items-center justify-between text-xs font-mono text-slate-400"><span>Question ${state.quizIndex + 1} of ${QUIZ_QUESTIONS.length}</span><span>Score: ${state.quizScore}</span></div>
+        <p class="text-sm sm:text-base font-medium text-slate-100 leading-relaxed">${item.q}</p>
+        <div class="space-y-2">${item.options.map((opt, idx) => {
+          let cls = 'bg-slate-900/80 border-slate-700/80 text-slate-200 hover:border-sky-500/50';
+          if (state.quizAnswered) {
+            if (idx === item.correct) cls = 'bg-emerald-500/15 border-emerald-500/50 text-emerald-200';
+            else if (idx === state.quizSelected) cls = 'bg-rose-500/15 border-rose-500/50 text-rose-200';
+            else cls = 'bg-slate-900/40 border-slate-800 text-slate-500';
+          }
+          return `<button type="button" data-opt="${idx}" ${state.quizAnswered ? 'disabled' : ''} class="quiz-opt-btn w-full text-left px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm transition cursor-pointer ${cls}">${opt}</button>`;
+        }).join('')}</div>
+        ${state.quizAnswered ? `
+          <div class="p-3 rounded-xl bg-slate-900 border border-slate-700/80 text-xs text-slate-300 leading-relaxed"><strong class="${state.quizSelected === item.correct ? 'text-emerald-400' : 'text-amber-400'}">${state.quizSelected === item.correct ? 'Correct!' : 'Not quite:'}</strong> ${item.explanation}</div>
+          <div class="flex justify-end"><button id="quiz-next-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-sky-500 hover:bg-sky-400 text-slate-950 cursor-pointer">${state.quizIndex === QUIZ_QUESTIONS.length - 1 ? 'See Results' : 'Next Question'}</button></div>` : ''}`;
+      body.querySelectorAll('.quiz-opt-btn').forEach((btn) => btn.addEventListener('click', () => {
+        if (state.quizAnswered) return;
+        state.quizSelected = Number(btn.dataset.opt); state.quizAnswered = true;
+        if (state.quizSelected === item.correct) state.quizScore++;
+        renderQuiz();
+      }));
+      const nextBtn = document.getElementById('quiz-next-btn');
+      if (nextBtn) nextBtn.addEventListener('click', () => { state.quizIndex++; state.quizAnswered = false; state.quizSelected = null; renderQuiz(); });
+    }
+
+    document.getElementById('btn-prev').addEventListener('click', () => goToSlide(state.currentSlide - 1));
+    document.getElementById('btn-next').addEventListener('click', () => { if (state.currentSlide === SLIDES.length - 1) openQuiz(); else goToSlide(state.currentSlide + 1); });
+    document.getElementById('btn-reset-slide').addEventListener('click', () => {
+      state.positionMode = 'arp'; state.arpBeacons = 12; state.sniffedCount = 48; state.sniffMode = 'strip';
+      state.tamperCount = 1; state.lastTamperEvent = 'Injected rogue <script> into unencrypted http://news.example response';
+      state.defenses = { hsts: true, vpn: true, dai: true };
+      renderSlide(); showCanvasToast('Simulation parameters reset to defaults.', 'emerald');
+    });
+    document.getElementById('btn-open-quiz').addEventListener('click', openQuiz);
+    document.getElementById('btn-close-quiz').addEventListener('click', closeQuiz);
+    document.getElementById('quiz-modal').addEventListener('click', (e) => { if (e.target.id === 'quiz-modal') closeQuiz(); });
+    document.addEventListener('keydown', (e) => {
+      if (!document.getElementById('quiz-modal').classList.contains('hidden')) { if (e.key === 'Escape') closeQuiz(); return; }
+      if (e.key === 'ArrowRight' && state.currentSlide < SLIDES.length - 1) goToSlide(state.currentSlide + 1);
+      else if (e.key === 'ArrowLeft' && state.currentSlide > 0) goToSlide(state.currentSlide - 1);
+    });
+    window.addEventListener('resize', resizeCanvas);
+    window.onload = () => {
+      if (window.initModuleNav) window.initModuleNav('mitm', '../');
+      lucide.createIcons(); resizeCanvas(); renderSlide();
+      if (animId) cancelAnimationFrame(animId);
+      animId = requestAnimationFrame(stepSimulation);
+    };
+  </script>
+</body>
+</html>

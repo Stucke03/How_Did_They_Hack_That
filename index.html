@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How Did They Hack That? — Interactive Cybersecurity Attack &amp; Defense Labs</title>
+  <meta name="description" content="Explore interactive 7-stage cybersecurity learning modules covering DDoS, SQL Injection, XSS, Phishing, Man-in-the-Middle, and Ransomware with live simulations and defense labs." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --bg-base: #070b14;
+      --bg-elevated: #0d1424;
+      --bg-surface: #121c30;
+      --bg-surface-hover: #17233b;
+      --border-subtle: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.26);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-sky: #38bdf8;
+      --accent-amber: #f59e0b;
+      --accent-rose: #fb7185;
+      --accent-emerald: #34d399;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -12%, rgba(56, 189, 248, 0.09), transparent 65%),
+        radial-gradient(ellipse 50% 40% at 90% 10%, rgba(245, 158, 11, 0.05), transparent 60%);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    .container {
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Header */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(7, 11, 20, 0.86);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .header-inner {
+      height: 62px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-sky);
+      flex-shrink: 0;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .progress-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .progress-pill strong {
+      color: var(--accent-emerald);
+      font-weight: 600;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease, color 0.16s ease;
+    }
+
+    .btn-primary {
+      background: var(--accent-sky);
+      color: #06101f;
+      font-weight: 600;
+    }
+
+    .btn-primary:hover {
+      background: #7dd3fc;
+      transform: translateY(-1px);
+    }
+
+    .btn-ghost {
+      background: var(--bg-elevated);
+      border-color: var(--border-subtle);
+      color: var(--text-secondary);
+    }
+
+    .btn-ghost:hover {
+      background: var(--bg-surface);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    /* Hero */
+    .hero {
+      padding: 46px 0 28px;
+    }
+
+    .hero-grid {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .hero-copy {
+      max-width: 680px;
+    }
+
+    .hero-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-sky);
+      margin: 0 0 10px;
+    }
+
+    .hero h1 {
+      margin: 0 0 12px;
+      font-size: clamp(28px, 4vw, 42px);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.12;
+      color: #f8fafc;
+    }
+
+    .hero p {
+      margin: 0;
+      font-size: 16px;
+      line-height: 1.65;
+      color: var(--text-secondary);
+    }
+
+    .hero-stats {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      padding: 14px 18px;
+      border-radius: var(--radius-md);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stat-value {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .stat-divider {
+      width: 1px;
+      height: 30px;
+      background: var(--border-subtle);
+    }
+
+    /* Filter Toolbar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 18px 0 22px;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .filter-tab {
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-subtle);
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .filter-tab:hover {
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .filter-tab[aria-pressed="true"] {
+      background: rgba(56, 189, 248, 0.14);
+      color: #bae6fd;
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    .search-wrap {
+      position: relative;
+      min-width: 240px;
+      flex: 0 1 300px;
+    }
+
+    .search-wrap svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 15px;
+      height: 15px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 8px 12px 8px 36px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.16s ease;
+    }
+
+    .search-input::placeholder { color: var(--text-muted); }
+    .search-input:focus { border-color: rgba(56, 189, 248, 0.45); }
+
+    /* Module Cards Grid */
+    .module-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    @media (max-width: 980px) {
+      .module-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 640px) {
+      .module-grid { grid-template-columns: 1fr; }
+      .hero { padding: 30px 0 20px; }
+      .progress-pill span.hide-sm { display: none; }
+    }
+
+    .module-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(180deg, rgba(18, 28, 48, 0.85) 0%, rgba(13, 20, 36, 0.95) 100%);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .module-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--border-strong);
+      box-shadow: 0 18px 36px -14px rgba(0, 0, 0, 0.6);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .card-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      border: 1px solid transparent;
+    }
+
+    .card-icon.sky { background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.25); color: var(--accent-sky); }
+    .card-icon.amber { background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.25); color: var(--accent-amber); }
+    .card-icon.rose { background: rgba(251, 113, 133, 0.12); border-color: rgba(251, 113, 133, 0.25); color: var(--accent-rose); }
+    .card-icon.emerald { background: rgba(52, 211, 153, 0.12); border-color: rgba(52, 211, 153, 0.25); color: var(--accent-emerald); }
+
+    .card-meta-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+    }
+
+    .module-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .cia-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .card-category {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .card-title {
+      margin: 0 0 8px;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: #f8fafc;
+    }
+
+    .card-summary {
+      margin: 0 0 16px;
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: var(--text-secondary);
+      flex: 1;
+    }
+
+    .topic-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 18px;
+    }
+
+    .topic-chip {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #cbd5e1;
+      background: rgba(7, 11, 20, 0.72);
+      border: 1px solid var(--border-subtle);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .card-footer {
+      padding-top: 14px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .card-progress {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 110px;
+    }
+
+    .card-progress-text {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .card-progress-text.done {
+      color: var(--accent-emerald);
+      font-weight: 500;
+    }
+
+    .mini-track {
+      height: 4px;
+      width: 100%;
+      background: rgba(148, 163, 184, 0.14);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .mini-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent-sky);
+      transition: width 0.25s ease;
+    }
+
+    .mini-fill.done { background: var(--accent-emerald); }
+
+    .launch-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 600;
+      background: rgba(56, 189, 248, 0.12);
+      color: #bae6fd;
+      border: 1px solid rgba(56, 189, 248, 0.26);
+      transition: background-color 0.16s ease, color 0.16s ease;
+    }
+
+    .module-card:hover .launch-link {
+      background: var(--accent-sky);
+      color: #06101f;
+      border-color: var(--accent-sky);
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 48px 20px;
+      border-radius: var(--radius-lg);
+      background: var(--bg-elevated);
+      border: 1px dashed var(--border-strong);
+      color: var(--text-secondary);
+      font-size: 14px;
+    }
+
+    /* How It Works Strip */
+    .methodology {
+      margin-top: 44px;
+      padding: 26px;
+      border-radius: var(--radius-lg);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .methodology-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      gap: 12px;
+    }
+
+    .methodology-head h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .methodology-head span {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .method-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    @media (max-width: 760px) {
+      .method-grid { grid-template-columns: 1fr; }
+    }
+
+    .method-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .method-step {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent-sky);
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      border-radius: 8px;
+      padding: 5px 8px;
+      flex-shrink: 0;
+    }
+
+    .method-item h3 {
+      margin: 0 0 4px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .method-item p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+    }
+
+    /* Footer */
+    .site-footer {
+      margin-top: 40px;
+      padding: 22px 0 34px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .site-footer a {
+      color: var(--text-secondary);
+      transition: color 0.15s ease;
+    }
+
+    .site-footer a:hover { color: var(--accent-sky); }
+  </style>
+</head>
+<body>
+
+  <script src="assets/modules.js"></script>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-icon"><i data-lucide="shield-check" style="width:18px;height:18px;"></i></span>
+        <span>How Did They Hack That?</span>
+      </a>
+
+      <div class="header-actions">
+        <div class="progress-pill" aria-live="polite">
+          <i data-lucide="award" style="width:14px;height:14px;color:var(--accent-emerald);"></i>
+          <span><strong id="completed-count">0 / 6</strong> <span class="hide-sm">Labs Passed</span></span>
+        </div>
+        <button id="btn-reset-progress" type="button" class="btn btn-ghost" style="display:none;" title="Clear saved local progress">
+          <i data-lucide="rotate-ccw" style="width:14px;height:14px;"></i>
+          <span>Reset</span>
+        </button>
+        <a id="btn-continue-next" href="ddos_anatomy_interactive_educational_slide_deck.html" class="btn btn-primary">
+          <span id="continue-label">Start Lab 01</span>
+          <i data-lucide="arrow-right" style="width:14px;height:14px;"></i>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <p class="hero-eyebrow">Interactive Cybersecurity Learning Suite</p>
+          <h1>How Did They Hack That?</h1>
+          <p>
+            Step inside six of the most common real-world cyberattacks. Each module pairs a live animated
+            topology with synthetic telemetry, hands-on lab controls, and toggleable defense-in-depth mitigations.
+          </p>
+        </div>
+
+        <div class="hero-stats" aria-label="Curriculum overview">
+          <div class="stat-item">
+            <span class="stat-value">6</span>
+            <span class="stat-label">Modules</span>
+          </div>
+          <div class="stat-divider"></div>
+          <div class="stat-item">
+            <span class="stat-value">42</span>
+            <span class="stat-label">Interactive Steps</span>
+          </div>
+          <div class="stat-divider"></div>
+          <div class="stat-item">
+            <span class="stat-value">18</span>
+            <span class="stat-label">Quiz Checks</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-label="Filter modules">
+      <div class="toolbar">
+        <div class="filter-group" id="category-filters" role="group" aria-label="Filter by attack layer">
+          <button type="button" class="filter-tab" data-cat="All" aria-pressed="true">All Modules (6)</button>
+          <button type="button" class="filter-tab" data-cat="Network" aria-pressed="false">Network</button>
+          <button type="button" class="filter-tab" data-cat="Web Application" aria-pressed="false">Web Application</button>
+          <button type="button" class="filter-tab" data-cat="Human & Endpoint" aria-pressed="false">Human &amp; Endpoint</button>
+        </div>
+
+        <div class="search-wrap">
+          <i data-lucide="search"></i>
+          <input id="module-search" type="search" class="search-input" placeholder="Search attack, exploit, or defense..." aria-label="Search modules" />
+        </div>
+      </div>
+    </section>
+
+    <section aria-label="Learning modules">
+      <div id="module-grid" class="module-grid"></div>
+    </section>
+
+    <section class="methodology" aria-label="How each interactive lab works">
+      <div class="methodology-head">
+        <h2>Consistent 7-Stage Flow Across Every Module</h2>
+        <span>Baseline → Exploit → Defense</span>
+      </div>
+      <div class="method-grid">
+        <div class="method-item">
+          <span class="method-step">01</span>
+          <div>
+            <h3>Watch Live Topology &amp; Telemetry</h3>
+            <p>Every lab starts with healthy baseline traffic, then animates packets, queries, or lateral movement across real-time gauges.</p>
+          </div>
+        </div>
+        <div class="method-item">
+          <span class="method-step">02</span>
+          <div>
+            <h3>Experiment with Lab Controls</h3>
+            <p>Adjust attack vectors, payloads, and intensity while inspecting dynamic SQL, DOM, ARP, email, and EDR logs on each slide.</p>
+          </div>
+        </div>
+        <div class="method-item">
+          <span class="method-step">03</span>
+          <div>
+            <h3>Toggle Defense Layers &amp; Quiz</h3>
+            <p>Step 7 lets you turn modern mitigations on and off to verify impact—followed by a knowledge check that tracks progress locally.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <span>Educational simulations only — all traffic, payloads, and telemetry are synthetic and run locally in your browser.</span>
+      <span>Use the in-lab <strong>Modules</strong> menu inside any deck to swap modules at any time.</span>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      const modules = window.HDHT_MODULES || [];
+      let activeCategory = 'All';
+      let searchQuery = '';
+
+      const gridEl = document.getElementById('module-grid');
+      const completedEl = document.getElementById('completed-count');
+      const continueBtn = document.getElementById('btn-continue-next');
+      const continueLabel = document.getElementById('continue-label');
+      const resetBtn = document.getElementById('btn-reset-progress');
+
+      function updateHeaderProgress() {
+        const progress = window.HDHTProgress ? window.HDHTProgress.getAll() : {};
+        let passed = 0;
+        let hasAnyProgress = false;
+        let nextModule = modules[0];
+
+        for (const m of modules) {
+          const p = progress[m.id];
+          if (p) {
+            hasAnyProgress = true;
+            if (p.completed) passed++;
+          }
+        }
+
+        const firstIncomplete = modules.find((m) => !(progress[m.id] && progress[m.id].completed));
+        if (firstIncomplete) {
+          nextModule = firstIncomplete;
+        }
+
+        completedEl.textContent = `${passed} / ${modules.length}`;
+        resetBtn.style.display = hasAnyProgress ? 'inline-flex' : 'none';
+
+        if (nextModule) {
+          continueBtn.href = nextModule.path;
+          const p = progress[nextModule.id];
+          continueLabel.textContent = passed === modules.length
+            ? 'Review Lab 01'
+            : p && p.maxSlide > 0
+              ? `Continue ${nextModule.shortTitle}`
+              : `Start Lab ${nextModule.number}`;
+        }
+      }
+
+      function renderGrid() {
+        const progress = window.HDHTProgress ? window.HDHTProgress.getAll() : {};
+        const q = searchQuery.trim().toLowerCase();
+
+        const filtered = modules.filter((m) => {
+          const catOk = activeCategory === 'All' || m.category === activeCategory;
+          if (!catOk) return false;
+          if (!q) return true;
+          const haystack = [m.title, m.category, m.cia, m.summary, ...(m.topics || [])].join(' ').toLowerCase();
+          return haystack.includes(q);
+        });
+
+        if (filtered.length === 0) {
+          gridEl.innerHTML = `<div class="empty-state">No modules match "<strong>${escapeHtml(searchQuery)}</strong>". Try clearing the filter or searching for DDoS, SQL, XSS, Phishing, MitM, or Ransomware.</div>`;
+          return;
+        }
+
+        gridEl.innerHTML = filtered.map((m) => {
+          const p = progress[m.id];
+          const maxStep = p ? Math.min(m.steps, (p.maxSlide || 0) + 1) : 0;
+          const done = Boolean(p && p.completed);
+          const pct = done ? 100 : Math.round((maxStep / m.steps) * 100);
+          const statusLabel = done
+            ? `Quiz Passed (${p.quizBest}/${p.quizTotal})`
+            : maxStep > 0
+              ? `Explored ${maxStep} / ${m.steps} steps`
+              : `${m.steps} interactive steps`;
+          const ctaText = done ? 'Review Lab' : maxStep > 0 ? 'Continue' : 'Launch Lab';
+
+          return `
+            <article class="module-card">
+              <div class="card-top">
+                <div class="card-icon ${m.accent}">
+                  <i data-lucide="${m.icon}" style="width:20px;height:20px;"></i>
+                </div>
+                <div class="card-meta-right">
+                  <span class="module-num">MODULE ${m.number}</span>
+                  <span class="cia-tag">${m.cia}</span>
+                </div>
+              </div>
+
+              <div class="card-category">${m.category} · ${m.difficulty}</div>
+              <h2 class="card-title">${m.title}</h2>
+              <p class="card-summary">${m.summary}</p>
+
+              <div class="topic-row">
+                ${m.topics.map((t) => `<span class="topic-chip">${t}</span>`).join('')}
+              </div>
+
+              <div class="card-footer">
+                <div class="card-progress">
+                  <span class="card-progress-text ${done ? 'done' : ''}">${statusLabel}</span>
+                  <div class="mini-track">
+                    <div class="mini-fill ${done ? 'done' : ''}" style="width:${pct}%;"></div>
+                  </div>
+                </div>
+                <a href="${m.path}" class="launch-link" aria-label="${ctaText}: ${m.title}">
+                  <span>${ctaText}</span>
+                  <i data-lucide="arrow-right" style="width:14px;height:14px;"></i>
+                </a>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      function escapeHtml(str) {
+        return str.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+      }
+
+      document.querySelectorAll('.filter-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeCategory = btn.dataset.cat;
+          document.querySelectorAll('.filter-tab').forEach((b) => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
+          renderGrid();
+        });
+      });
+
+      document.getElementById('module-search').addEventListener('input', (e) => {
+        searchQuery = e.target.value;
+        renderGrid();
+      });
+
+      resetBtn.addEventListener('click', () => {
+        if (window.HDHTProgress) window.HDHTProgress.resetAll();
+        updateHeaderProgress();
+        renderGrid();
+      });
+
+      window.addEventListener('DOMContentLoaded', () => {
+        updateHeaderProgress();
+        renderGrid();
+        if (window.lucide) window.lucide.createIcons();
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1328 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SQL Injection (SQLi) Anatomy — Interactive Educational Slide Deck</title>
+  <meta name="description" content="Interactive 7-step educational lab visualizing how SQL injection works from input probing to auth bypass, UNION extraction, blind SQLi, and parameterized query defense." />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+          },
+          colors: {
+            obsidian: '#070B14',
+            panel: '#0F172A',
+            card: '#162033',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html, body {
+      background-color: #070B14;
+      color: #E2E8F0;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      overflow-x: hidden;
+    }
+    .bg-cyber-grid {
+      background-image:
+        linear-gradient(to right, rgba(245, 158, 11, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(245, 158, 11, 0.04) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #1E293B;
+      height: 6px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #F59E0B;
+      cursor: pointer;
+      border: 2px solid #0F172A;
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.5);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0B1120; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-slide-in { animation: fadeSlideIn 0.28s ease-out forwards; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-obsidian bg-cyber-grid selection:bg-amber-500/30 selection:text-amber-200">
+
+  <script src="../assets/modules.js"></script>
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-obsidian/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div id="module-nav-slot" class="shrink-0"></div>
+        <div class="hidden sm:block h-5 w-px bg-slate-800"></div>
+        <div class="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-400/30 flex items-center justify-center shrink-0">
+          <i data-lucide="database" class="w-4 h-4 text-amber-400"></i>
+        </div>
+        <div class="truncate">
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-semibold tracking-tight text-slate-100 truncate">SQL Injection Anatomy</h1>
+            <span class="hidden lg:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium uppercase tracking-wider bg-amber-500/10 text-amber-300 border border-amber-500/20">Interactive Lab</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center Step Progress Bar (Desktop) -->
+      <div class="hidden md:flex items-center gap-1.5" id="header-step-dots" aria-label="Slide navigation"></div>
+
+      <!-- Right Actions -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-open-quiz" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700/80 transition cursor-pointer">
+          <i data-lucide="graduation-cap" class="w-3.5 h-3.5 text-emerald-400"></i>
+          <span>Quiz</span>
+        </button>
+        <button id="btn-reset-slide" type="button" title="Reset current simulation" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/60 hover:bg-slate-700/80 text-slate-300 border border-slate-700/60 transition cursor-pointer">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Reset</span>
+        </button>
+      </div>
+    </div>
+    <div class="h-0.5 w-full bg-slate-900">
+      <div id="top-progress-bar" class="h-full bg-gradient-to-r from-sky-500 via-amber-400 to-rose-500 transition-all duration-300" style="width: 14.28%"></div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-6 flex flex-col gap-4">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 flex-1 items-stretch">
+
+      <!-- Left Column: Live Data-Flow Simulation Stage -->
+      <section class="lg:col-span-7 flex flex-col bg-panel/90 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl shadow-black/40">
+        <div class="px-4 py-3 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-2 bg-slate-900/60">
+          <div class="flex items-center gap-2">
+            <span id="stage-status-dot" class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
+            <span id="stage-status-label" class="text-xs font-mono uppercase tracking-wider text-slate-300">LIVE QUERY PIPELINE</span>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] text-slate-400 font-mono">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-sky-400"></span>Normal</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-400"></span>Probe</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-rose-500"></span>SQLi Payload</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>Bound Safe</span>
+          </div>
+        </div>
+
+        <!-- Live Canvas Container -->
+        <div id="canvas-wrapper" class="relative w-full h-[300px] sm:h-[360px] lg:h-[400px] bg-obsidian/90 select-none">
+          <canvas id="sim-canvas" class="w-full h-full block"></canvas>
+          <div class="absolute top-3 left-3 pointer-events-none">
+            <div id="canvas-phase-pill" class="px-2.5 py-1 rounded-md text-[11px] font-mono font-medium bg-slate-900/85 border border-slate-700/80 text-sky-300 backdrop-blur-sm">
+              PHASE 01 // BASELINE
+            </div>
+          </div>
+          <div id="canvas-toast" class="hidden absolute bottom-3 left-3 right-3 sm:left-auto sm:right-3 sm:max-w-sm px-3.5 py-2.5 rounded-xl bg-slate-900/95 border border-rose-500/40 shadow-lg backdrop-blur-md text-xs font-mono text-rose-200 transition-all"></div>
+        </div>
+
+        <!-- Live Telemetry Strip -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 border-t border-slate-800/80 bg-slate-900/50 divide-y sm:divide-y-0 sm:divide-x divide-slate-800/80">
+          <div class="p-3">
+            <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Query Mode</div>
+            <div class="mt-0.5 flex items-baseline gap-1">
+              <span id="metric-mode" class="text-base sm:text-lg font-mono font-semibold text-sky-300">NORMAL</span>
+            </div>
+          </div>
+          <div class="p-3">
+            <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Exposed Rows</div>
+            <div class="mt-0.5 flex items-baseline gap-1">
+              <span id="metric-rows" class="text-base sm:text-lg font-mono font-semibold text-emerald-400">0</span>
+              <span class="text-[11px] font-mono text-slate-500">records</span>
+            </div>
+          </div>
+          <div class="p-3">
+            <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Query Time</div>
+            <div class="mt-0.5 flex items-baseline gap-1">
+              <span id="metric-latency" class="text-base sm:text-lg font-mono font-semibold text-slate-200">14</span>
+              <span class="text-[11px] font-mono text-slate-500">ms</span>
+            </div>
+          </div>
+          <div class="p-3">
+            <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400">DB Integrity</div>
+            <div class="mt-0.5 flex items-center gap-2">
+              <span id="metric-integrity" class="text-base sm:text-lg font-mono font-semibold text-emerald-400">100%</span>
+              <div class="flex-1 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                <div id="metric-integrity-bar" class="h-full bg-emerald-400 transition-all duration-300" style="width: 100%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Slide-Specific Interactive Controls Panel -->
+        <div class="p-4 border-t border-slate-800/80 bg-card/60">
+          <div class="flex items-center gap-2 mb-2.5">
+            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-amber-400"></i>
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">Interactive Lab Controls</span>
+          </div>
+          <div id="slide-controls" class="flex flex-wrap items-center gap-3"></div>
+        </div>
+      </section>
+
+      <!-- Right Column: Slide Explanation & Live SQL Inspector -->
+      <section class="lg:col-span-5 flex flex-col bg-panel/90 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl shadow-black/40">
+        <div id="slide-content-area" class="flex-1 p-5 sm:p-6 flex flex-col gap-4 overflow-y-auto animate-slide-in">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span id="slide-step-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-medium bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                Step 1 of 7
+              </span>
+              <span id="slide-category-tag" class="text-xs font-mono text-slate-400">Baseline Operations</span>
+            </div>
+            <h2 id="slide-title" class="text-xl sm:text-2xl font-bold tracking-tight text-white">Normal SQL Query Flow</h2>
+          </div>
+
+          <p id="slide-summary" class="text-sm sm:text-[15px] leading-relaxed text-slate-300">Loading...</p>
+
+          <div class="space-y-2">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">What's Happening Here</h3>
+            <ul id="slide-bullets" class="space-y-2 text-sm text-slate-300"></ul>
+          </div>
+
+          <div class="mt-auto rounded-xl bg-obsidian/90 border border-slate-800 p-3.5">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                <i data-lucide="terminal" class="w-3.5 h-3.5 text-amber-400"></i>
+                <span id="inspector-title">Live SQL Query Inspector</span>
+              </span>
+              <span id="inspector-badge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">SQL / POSTGRES</span>
+            </div>
+            <pre id="inspector-log" class="text-[11px] sm:text-xs font-mono leading-relaxed text-sky-200/90 whitespace-pre-wrap break-words"></pre>
+          </div>
+
+          <div id="slide-callout" class="rounded-xl p-3.5 bg-sky-500/10 border border-sky-500/20 flex items-start gap-2.5">
+            <i data-lucide="lightbulb" class="w-4 h-4 text-sky-400 shrink-0 mt-0.5"></i>
+            <p id="slide-takeaway" class="text-xs sm:text-[13px] leading-relaxed text-sky-100/90"></p>
+          </div>
+        </div>
+
+        <div class="px-5 py-3.5 border-t border-slate-800/80 bg-slate-900/70 flex items-center justify-between gap-3">
+          <button id="btn-prev" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-200 border border-slate-700 transition cursor-pointer">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            <span>Previous</span>
+          </button>
+
+          <div class="flex flex-col items-center">
+            <span id="footer-counter" class="text-xs font-mono font-medium text-slate-300">1 / 7</span>
+            <span class="hidden sm:inline text-[10px] text-slate-500">Use ← → arrow keys</span>
+          </div>
+
+          <button id="btn-next" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold shadow-lg shadow-amber-500/20 transition cursor-pointer">
+            <span id="btn-next-label">Next Step</span>
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <div class="flex md:hidden items-center justify-center gap-1.5 py-1" id="mobile-step-dots"></div>
+
+    <footer class="text-center text-[11px] text-slate-500 py-1">
+      Educational simulation only — demonstrates how string-concatenated SQL queries fail and how parameterized queries prevent injection.
+    </footer>
+  </main>
+
+  <!-- Interactive Knowledge Check Modal -->
+  <div id="quiz-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="w-full max-w-lg bg-panel border border-slate-700 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="graduation-cap" class="w-5 h-5 text-emerald-400"></i>
+          <h3 class="text-base font-semibold text-white">SQL Injection Knowledge Check</h3>
+        </div>
+        <button id="btn-close-quiz" type="button" class="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="quiz-body" class="p-5 space-y-4"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. SLIDE DECK DATA & EDUCATIONAL CONTENT
+    // =========================================================================
+    const SECRET_EXTRACT = 's3cr3t_k';
+
+    const SLIDES = [
+      {
+        id: 1,
+        phaseCode: 'PHASE 01 // BASELINE',
+        category: 'Baseline Operations',
+        badgeColor: 'sky',
+        title: 'Normal SQL Query Flow',
+        summary: 'In a typical web application, a user submits a username or search term in a form. The backend web server builds a SQL statement, sends it to the database, and returns only the matching record.',
+        bullets: [
+          'The web server expects user input to act strictly as data—such as a username string like "alice".',
+          'When built naively with string concatenation, user input is glued directly into the raw SQL command.',
+          'For benign inputs, string concatenation appears to work fine—masking a critical structural flaw.'
+        ],
+        inspectorTitle: 'Healthy Query Execution',
+        inspectorBadge: 'SELECT / 1 ROW',
+        takeaway: 'SQL Injection happens whenever an application mixes untrusted user data directly into executable database commands.',
+        getInspectorLog: (state) => {
+          const user = state.normalUser;
+          return `[INPUT] username = "${user}"\n[SQL]   SELECT id, role FROM users\n        WHERE username = '${user}' AND active = 1;\n[DB]    1 row returned (14ms) -> Authenticated as ${user}`;
+        }
+      },
+      {
+        id: 2,
+        phaseCode: 'PHASE 02 // PROBING',
+        category: 'Reconnaissance',
+        badgeColor: 'amber',
+        title: 'Input Probing & Error Discovery',
+        summary: 'Attackers test input fields—login forms, search boxes, URL parameters—by entering SQL metacharacters like a single quote (\'). If the app returns a raw database syntax error, the attacker knows the input is unescaped.',
+        bullets: [
+          'An unmatched quote breaks the SQL string literal, causing the database parser to throw an error.',
+          'Verbose error messages often reveal the exact database engine (PostgreSQL, MySQL, MSSQL) and table or column names.',
+          'Even without detailed errors, a generic HTTP 500 crash confirms the input altered query syntax.'
+        ],
+        inspectorTitle: 'Database Parser Error Leak',
+        inspectorBadge: '500 SYNTAX ERR',
+        takeaway: 'Never display raw database errors to end users—log them securely on the server and return generic messages.',
+        getInspectorLog: (state) => {
+          const probes = {
+            quote: {
+              inp: "alice'",
+              err: `ERROR: unterminated quoted string at or near "'' AND active = 1"\n[LEAK] Engine: PostgreSQL 15.4 | Table hint: users.username`
+            },
+            comment: {
+              inp: "alice'--",
+              err: `[SQL]  WHERE username = 'alice'--' AND active = 1;\n[HINT] Trailing clause silently ignored -> Comment syntax (--) confirmed!`
+            },
+            order: {
+              inp: "1 ORDER BY 99--",
+              err: `ERROR: ORDER BY position 99 is not in select list (max: 4 columns)\n[LEAK] Attacker now knows exact column count = 4`
+            }
+          };
+          const p = probes[state.probeType];
+          return `[PROBE] username = "${p.inp}"\n${p.err}`;
+        }
+      },
+      {
+        id: 3,
+        phaseCode: 'PHASE 03 // AUTH BYPASS',
+        category: 'Exploitation',
+        badgeColor: 'rose',
+        title: 'Authentication Bypass',
+        summary: 'Because the attacker controls part of the SQL syntax, they can inject boolean logic that always evaluates to TRUE—or comment out the password check entirely—logging in as the first user (often an admin).',
+        bullets: [
+          'Entering `\' OR \'1\'=\'1\' --` closes the username quote, adds an always-true condition, and comments out the password check.',
+          'The database faithfully obeys the altered logic and returns the first row in the `users` table.',
+          'No password cracking or brute force is required; the application trusts the database’s positive result.'
+        ],
+        inspectorTitle: 'Manipulated Login Query',
+        inspectorBadge: 'AUTH BYPASSED',
+        takeaway: 'The database cannot distinguish between SQL keywords written by the developer and SQL keywords injected by an attacker.',
+        getInspectorLog: (state) => {
+          if (state.bypassPayload === 'normal') {
+            return `[INPUT] user="admin", pass="wrong123"\n[SQL]   SELECT * FROM users WHERE user='admin' AND pass='wrong123';\n[DB]    0 rows returned -> 401 Unauthorized`;
+          }
+          if (state.bypassPayload === 'or1') {
+            return `[INPUT] user="' OR '1'='1' --", pass="anything"\n[SQL]   SELECT * FROM users WHERE user='' OR '1'='1' --' AND pass='...';\n[DB]    MATCH! Returning row #1: { id: 1, user: "admin", role: "SUPERADMIN" }`;
+          }
+          return `[INPUT] user="admin' --", pass=""\n[SQL]   SELECT * FROM users WHERE user='admin' --' AND pass='';\n[DB]    Password check commented out -> Logged in as "admin"!`;
+        }
+      },
+      {
+        id: 4,
+        phaseCode: 'PHASE 04 // UNION EXTRACT',
+        category: 'Data Exfiltration',
+        badgeColor: 'rose',
+        title: 'UNION-Based Data Extraction',
+        summary: 'When a page renders query results (like a product search), attackers append a `UNION SELECT` clause to merge data from completely different tables—such as user credentials, API keys, or invoices—directly into the HTTP response.',
+        bullets: [
+          'Attackers first query `information_schema.tables` to discover every table and column in the database.',
+          'A `UNION SELECT` appends sensitive columns alongside normal search results in a single HTTP request.',
+          'Entire customer databases can be dumped in seconds without triggering login alerts.'
+        ],
+        inspectorTitle: 'UNION Query Exfiltration',
+        inspectorBadge: 'DATA DUMP',
+        takeaway: 'Any endpoint that displays database rows—not just login forms—can be abused to extract the entire database if vulnerable to SQLi.',
+        getInspectorLog: (state) => {
+          const targets = {
+            users: {
+              q: `' UNION SELECT email, password_hash FROM users --`,
+              out: `[ROW 1] admin@corp.io    | $2b$12$9xK...a71\n[ROW 2] cfo@corp.io      | $2b$12$4mQ...e02\n[TOTAL] 4,820 user credential rows exfiltrated`
+            },
+            keys: {
+              q: `' UNION SELECT service_name, secret_key FROM api_keys --`,
+              out: `[ROW 1] stripe_live      | sk_live_demo_redacted_91a\n[ROW 2] aws_backup_s3    | AKIA_DEMO_REDACTED_88Z\n[TOTAL] 34 production API secrets exposed`
+            },
+            orders: {
+              q: `' UNION SELECT customer_name, billing_addr FROM orders --`,
+              out: `[ROW 1] Jordan Rivera    | 410 Market St, Inv #9941\n[ROW 2] Priya Patel      | 88 Pine Ave, Inv #9942\n[TOTAL] 12,400 customer billing records exposed`
+            }
+          };
+          const t = targets[state.unionTable];
+          return `[SQL] SELECT name, price FROM products WHERE q = '${t.q}\n${t.out}`;
+        }
+      },
+      {
+        id: 5,
+        phaseCode: 'PHASE 05 // BLIND SQLI',
+        category: 'Stealth Extraction',
+        badgeColor: 'amber',
+        title: 'Blind & Time-Based SQLi',
+        summary: 'Even when an application hides database errors and never prints rows on screen, attackers can still extract secrets one character at a time by asking true/false questions or forcing artificial delays (`pg_sleep(5)`).',
+        bullets: [
+          'Boolean-Based Blind: Observe whether the page says "Item found" (true) or "Not found" (false).',
+          'Time-Based Blind: Inject `IF(SUBSTRING(secret,1,1)="s", SLEEP(5), 0)` and measure response latency.',
+          'Automated tools repeat these binary-search probes to reconstruct entire tokens or password hashes.'
+        ],
+        inspectorTitle: 'Blind Inference Timing Log',
+        inspectorBadge: 'SIDE-CHANNEL',
+        takeaway: 'Hiding error messages alone does NOT fix SQL injection—attackers can still extract data through subtle response or timing differences.',
+        getInspectorLog: (state) => {
+          const revealed = SECRET_EXTRACT.slice(0, state.blindChars);
+          const masked = revealed + '*'.repeat(SECRET_EXTRACT.length - state.blindChars);
+          if (state.blindMode === 'time') {
+            return `[PAYLOAD] id=42 AND IF(SUBSTR(api_token,${Math.min(state.blindChars + 1, 8)},1)='${SECRET_EXTRACT[Math.min(state.blindChars, 7)]}', SLEEP(3), 0)--\n[TIMING]  Response delayed by 3,018 ms -> CONDITION TRUE!\n[SECRET]  Recovered token prefix: "${masked}" (${state.blindChars}/${SECRET_EXTRACT.length} chars)`;
+          }
+          return `[PAYLOAD] id=42 AND ASCII(SUBSTR(api_token,${Math.min(state.blindChars + 1, 8)},1)) > 96--\n[HTTP]    200 OK ("Product Available") -> CONDITION TRUE!\n[SECRET]  Recovered token prefix: "${masked}" (${state.blindChars}/${SECRET_EXTRACT.length} chars)`;
+        }
+      },
+      {
+        id: 6,
+        phaseCode: 'PHASE 06 // IMPACT',
+        category: 'Compromise',
+        badgeColor: 'rose',
+        title: 'Database Takeover & Integrity Loss',
+        summary: 'If the web app connects to the database using an over-privileged admin account, SQL injection escalates from reading data to modifying records, forging privileges, or destroying tables completely.',
+        bullets: [
+          'Confidentiality loss: All PII, password hashes, and secrets in the database are compromised.',
+          'Integrity loss: Attackers can execute `UPDATE` statements to promote their account to admin or alter balances.',
+          'Availability loss: Stacked queries (`; DROP TABLE ...`) or heavy queries can wipe or lock the database.'
+        ],
+        inspectorTitle: 'Database Audit Trail',
+        inspectorBadge: 'CRITICAL BREACH',
+        takeaway: 'SQLi can simultaneously violate Confidentiality, Integrity, and Availability—making it one of the highest-impact web vulnerabilities.',
+        getInspectorLog: (state) => {
+          return `[AUDIT] DB Connection Role: db_superuser (OVER-PRIVILEGED!)\n[EVENT] Credential dumps: ${state.impactEvents.dump} | Tampered rows: ${state.impactEvents.tamper} | Destructive ops: ${state.impactEvents.drop}\n[ALERT] ${state.lastImpactMsg}`;
+        }
+      },
+      {
+        id: 7,
+        phaseCode: 'PHASE 07 // MITIGATION',
+        category: 'Defense in Depth',
+        badgeColor: 'emerald',
+        title: 'Mitigation & Parameterized Queries',
+        summary: 'The definitive fix for SQL injection is separating SQL code from user data using Parameterized Queries (Prepared Statements). Toggle the defense layers below to see how an attack payload is rendered harmless.',
+        bullets: [
+          'Parameterized Queries pre-compile the SQL structure with `?` / `$1` placeholders so input is ALWAYS treated as literal data.',
+          'Strict Input Allowlisting rejects unexpected types or malformed IDs before reaching the data layer.',
+          'Least-Privilege DB Roles & WAF rules limit damage if an edge case slips through.'
+        ],
+        inspectorTitle: 'Prepared Statement Engine',
+        inspectorBadge: 'DEFENSE ACTIVE',
+        takeaway: 'Never rely on blocklists or stripping quotes alone—use Parameterized Queries / ORM bindings everywhere user input meets SQL.',
+        getInspectorLog: (state) => {
+          const active = [];
+          if (state.defenses.parameterized) active.push('PREPARED_STMT');
+          if (state.defenses.validation) active.push('ALLOWLIST');
+          if (state.defenses.leastPrivWaf) active.push('LEAST_PRIV+WAF');
+          if (active.length === 0) {
+            return `[VULNERABLE] String concatenation active! Payload "' OR '1'='1'--" bypasses login!\n[ACTION] Enable Parameterized Queries below to separate code from data.`;
+          }
+          if (state.defenses.parameterized) {
+            return `[DEFENSE] Active: ${active.join(' + ')}\n[PREPARE] SELECT id, role FROM users WHERE username = $1;\n[BIND $1] "' OR '1'='1' --"  (treated strictly as literal text)\n[RESULT]  0 rows matched -> Injection neutralized (100% safe)`;
+          }
+          return `[PARTIAL] Active: ${active.join(' + ')} (Prepared Statements OFF!)\n[WARN]    WAF / validation catches common patterns, but clever encodings can still bypass without parameterized queries.`;
+        }
+      }
+    ];
+
+    const QUIZ_QUESTIONS = [
+      {
+        q: 'Why do Parameterized Queries (Prepared Statements) reliably prevent SQL Injection?',
+        options: [
+          'They encrypt the SQL database hard drive with AES-256',
+          'They compile the SQL command structure separately from user inputs, so input is always treated as literal data—never executable code',
+          'They block all users whose names contain numbers'
+        ],
+        correct: 1,
+        explanation: 'Prepared statements send the query template and bound parameter values separately, making it impossible for user input to alter SQL syntax.'
+      },
+      {
+        q: 'During reconnaissance, why does an attacker enter a single quote (\') into a form field?',
+        options: [
+          'To test if unescaped input breaks the SQL string literal and triggers a syntax error or behavior change',
+          'To increase the server’s internet bandwidth',
+          'To force the user’s browser to download a file'
+        ],
+        correct: 0,
+        explanation: 'An unmatched quote breaks string-concatenated SQL queries, revealing whether the parameter is safely bound or vulnerable.'
+      },
+      {
+        q: 'If a web page hides all database errors and never prints query output, is it safe from SQL Injection?',
+        options: [
+          'Yes, hiding error messages completely eliminates SQL Injection',
+          'Yes, unless the attacker already has the database password',
+          'No—attackers can still use Boolean-based or Time-based Blind SQLi to infer data bit by bit'
+        ],
+        correct: 2,
+        explanation: 'Blind SQLi infers secrets from true/false page differences or intentional SLEEP() delays even when no rows or errors are displayed.'
+      }
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    const state = {
+      currentSlide: 0,
+      normalUser: 'alice',
+      probeType: 'quote',
+      bypassPayload: 'or1',
+      unionTable: 'users',
+      blindMode: 'time',
+      blindChars: 3,
+      impactEvents: { dump: 1, tamper: 0, drop: 0 },
+      lastImpactMsg: 'Unpatched login endpoint exploited; waiting for next simulated action.',
+      defenses: {
+        parameterized: true,
+        validation: true,
+        leastPrivWaf: true
+      },
+      quizIndex: 0,
+      quizScore: 0,
+      quizAnswered: false,
+      quizSelected: null
+    };
+
+    function getDefenseStrength() {
+      let score = 0;
+      if (state.defenses.parameterized) score += 0.72;
+      if (state.defenses.validation) score += 0.14;
+      if (state.defenses.leastPrivWaf) score += 0.14;
+      return Math.min(1, score);
+    }
+
+    // =========================================================================
+    // 3. CANVAS PIPELINE SIMULATION ENGINE
+    // =========================================================================
+    const canvas = document.getElementById('sim-canvas');
+    const ctx = canvas.getContext('2d');
+    const wrapper = document.getElementById('canvas-wrapper');
+
+    let cw = 600, ch = 360, dpr = 1;
+    let animId = null, frameCount = 0;
+    let packets = [], ripples = [];
+
+    function resizeCanvas() {
+      const rect = wrapper.getBoundingClientRect();
+      cw = Math.max(300, rect.width);
+      ch = Math.max(260, rect.height);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = cw * dpr;
+      canvas.height = ch * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function getPos() {
+      return {
+        client: { x: cw * 0.13, y: ch * 0.36 },
+        attacker: { x: cw * 0.13, y: ch * 0.68 },
+        webapp: { x: cw * 0.46, y: ch * 0.50 },
+        shield: { x: cw * 0.65, y: ch * 0.50 },
+        db: { x: cw * 0.84, y: ch * 0.50 }
+      };
+    }
+
+    function spawnPacket(from, to, type, speed = 0.02, label = '') {
+      packets.push({
+        sx: from.x, sy: from.y, tx: to.x, ty: to.y,
+        x: from.x, y: from.y, t: 0,
+        speed: speed * (0.9 + Math.random() * 0.2),
+        type, label
+      });
+    }
+
+    function addRipple(x, y, color, maxR = 42) {
+      ripples.push({ x, y, r: 6, maxR, color, alpha: 0.9 });
+    }
+
+    function stepSimulation() {
+      frameCount++;
+      const idx = state.currentSlide;
+      const p = getPos();
+      ctx.clearRect(0, 0, cw, ch);
+
+      // Subtle glow behind DB
+      const dbDanger = (idx === 2 && state.bypassPayload !== 'normal') || idx === 3 || idx === 5 || (idx === 6 && !state.defenses.parameterized);
+      const dbGlow = dbDanger ? 'rgba(244, 63, 94, 0.15)' : idx === 6 ? 'rgba(16, 185, 129, 0.15)' : 'rgba(56, 189, 248, 0.12)';
+      const grad = ctx.createRadialGradient(p.db.x, p.db.y, 10, p.db.x, p.db.y, 95);
+      grad.addColorStop(0, dbGlow);
+      grad.addColorStop(1, 'rgba(7, 11, 20, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, cw, ch);
+
+      // Spawn packets per slide
+      if (idx === 0) {
+        if (frameCount % 34 === 0) spawnPacket(p.client, p.webapp, 'legit', 0.02, 'alice');
+      } else if (idx === 1) {
+        if (frameCount % 32 === 0) spawnPacket(p.attacker, p.webapp, 'probe', 0.022, "'");
+        if (frameCount % 65 === 0) spawnPacket(p.client, p.webapp, 'legit', 0.018);
+      } else if (idx === 2) {
+        const isAtk = state.bypassPayload !== 'normal';
+        if (frameCount % 28 === 0) spawnPacket(p.attacker, p.webapp, isAtk ? 'attack' : 'legit', 0.022, isAtk ? "OR 1=1" : "pass");
+      } else if (idx === 3) {
+        if (frameCount % 22 === 0) spawnPacket(p.attacker, p.webapp, 'attack', 0.024, 'UNION');
+      } else if (idx === 4) {
+        const interval = state.blindMode === 'time' ? 42 : 24;
+        if (frameCount % interval === 0) spawnPacket(p.attacker, p.webapp, 'probe', state.blindMode === 'time' ? 0.013 : 0.022, state.blindMode === 'time' ? 'SLEEP' : 'BOOL');
+      } else if (idx === 5) {
+        if (frameCount % 16 === 0) spawnPacket(p.attacker, p.webapp, 'attack', 0.026, 'EXEC');
+        if (frameCount % 52 === 0) spawnPacket(p.client, p.webapp, 'legit', 0.018);
+      } else if (idx === 6) {
+        if (frameCount % 24 === 0) spawnPacket(p.attacker, p.webapp, 'attack', 0.023, "' OR 1=1");
+        if (frameCount % 38 === 0) spawnPacket(p.client, p.webapp, 'legit', 0.02);
+      }
+
+      // Draw pipeline connections
+      ctx.save();
+      ctx.lineWidth = 1.6;
+      // Client -> WebApp
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
+      drawLine(p.client, p.webapp);
+      // Attacker -> WebApp (slides 2..7)
+      if (idx >= 1) {
+        ctx.strokeStyle = idx === 1 || idx === 4 ? 'rgba(245, 158, 11, 0.28)' : 'rgba(244, 63, 94, 0.28)';
+        drawLine(p.attacker, p.webapp);
+      }
+      // WebApp -> DB
+      ctx.strokeStyle = dbDanger ? 'rgba(244, 63, 94, 0.35)' : idx === 6 ? 'rgba(16, 185, 129, 0.35)' : 'rgba(56, 189, 248, 0.25)';
+      ctx.lineWidth = 2.2;
+      drawLine(p.webapp, p.db);
+      ctx.restore();
+
+      // Update & draw ripples
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const rp = ripples[i];
+        rp.r += 1.4;
+        rp.alpha -= 0.025;
+        if (rp.alpha <= 0 || rp.r >= rp.maxR) { ripples.splice(i, 1); continue; }
+        ctx.save();
+        ctx.strokeStyle = rp.color;
+        ctx.globalAlpha = rp.alpha;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Update & draw packets
+      for (let i = packets.length - 1; i >= 0; i--) {
+        const pk = packets[i];
+        pk.t += pk.speed;
+        if (pk.t >= 1) {
+          // Stage transitions
+          if (Math.hypot(pk.tx - p.webapp.x, pk.ty - p.webapp.y) < 5) {
+            if (idx === 6 && pk.type === 'attack') {
+              const def = getDefenseStrength();
+              if (state.defenses.parameterized || Math.random() < def) {
+                spawnPacket(p.webapp, p.shield, 'blocked', 0.028);
+              } else {
+                spawnPacket(p.webapp, p.db, 'attack', 0.025);
+              }
+            } else {
+              spawnPacket(p.webapp, p.db, pk.type, pk.speed * 1.15);
+            }
+          } else if (Math.hypot(pk.tx - p.shield.x, pk.ty - p.shield.y) < 5) {
+            addRipple(p.shield.x, p.shield.y + (Math.random() * 28 - 14), '#10B981', 24);
+          } else if (Math.hypot(pk.tx - p.db.x, pk.ty - p.db.y) < 5) {
+            if (pk.type === 'legit') {
+              spawnPacket(p.db, p.client, 'reply', 0.022);
+            } else if (pk.type === 'probe') {
+              addRipple(p.db.x, p.db.y, '#F59E0B', 28);
+              spawnPacket(p.db, p.attacker, 'leak', 0.022);
+            } else if (pk.type === 'attack') {
+              addRipple(p.db.x, p.db.y, '#F43F5E', 34);
+              spawnPacket(p.db, p.attacker, 'exfil', 0.024);
+            }
+          }
+          packets.splice(i, 1);
+          continue;
+        }
+
+        pk.x = pk.sx + (pk.tx - pk.sx) * pk.t;
+        pk.y = pk.sy + (pk.ty - pk.sy) * pk.t;
+
+        const colorMap = {
+          legit: '#38BDF8',
+          reply: '#34D399',
+          probe: '#FBBF24',
+          leak: '#F59E0B',
+          attack: '#FB7185',
+          exfil: '#F43F5E',
+          blocked: '#10B981'
+        };
+        const col = colorMap[pk.type] || '#38BDF8';
+        ctx.save();
+        ctx.fillStyle = col;
+        ctx.shadowColor = col;
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.arc(pk.x, pk.y, pk.type === 'exfil' ? 4.4 : 3.6, 0, Math.PI * 2);
+        ctx.fill();
+        if (pk.label && pk.t > 0.18 && pk.t < 0.82) {
+          ctx.shadowBlur = 0;
+          ctx.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace';
+          ctx.fillStyle = '#E2E8F0';
+          ctx.textAlign = 'center';
+          ctx.fillText(pk.label, pk.x, pk.y - 8);
+        }
+        ctx.restore();
+      }
+      if (packets.length > 180) packets.splice(0, packets.length - 180);
+
+      // --- DRAW NODES ---
+      // 1. Legitimate User
+      drawCircleNode(p.client.x, p.client.y, 15, '#0F172A', '#38BDF8', 'Legit Client', '#7DD3FC');
+
+      // 2. Attacker (Slides 2..7)
+      if (idx >= 1) {
+        drawCircleNode(p.attacker.x, p.attacker.y, 16, '#1E1B2E', '#F43F5E', 'Attacker', '#FDA4AF');
+      }
+
+      // 3. Web App / Query Builder
+      ctx.save();
+      const appSafe = idx === 0 || (idx === 6 && state.defenses.parameterized);
+      const appStroke = appSafe ? (idx === 6 ? '#10B981' : '#38BDF8') : '#F59E0B';
+      roundRect(ctx, p.webapp.x - 36, p.webapp.y - 26, 72, 52, 10);
+      ctx.fillStyle = '#0F172A';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = appStroke;
+      ctx.stroke();
+      ctx.fillStyle = '#E2E8F0';
+      ctx.font = '600 10px Inter, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Web App', p.webapp.x, p.webapp.y - 4);
+      ctx.fillStyle = appSafe ? '#6EE7B7' : '#FCD34D';
+      ctx.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillText(idx === 6 && state.defenses.parameterized ? 'BIND($1)' : 'CONCAT(+)', p.webapp.x, p.webapp.y + 12);
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = '500 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillText('Query Builder', p.webapp.x, p.webapp.y + 42);
+      ctx.restore();
+
+      // 4. Shield Wall on Slide 7
+      if (idx === 6) {
+        const def = getDefenseStrength();
+        const active = def > 0;
+        ctx.save();
+        ctx.strokeStyle = active ? '#10B981' : '#475569';
+        ctx.lineWidth = active ? 4 : 2;
+        ctx.setLineDash(active ? [] : [6, 6]);
+        ctx.shadowColor = active ? '#10B981' : 'transparent';
+        ctx.shadowBlur = active ? 14 : 0;
+        ctx.beginPath();
+        ctx.moveTo(p.shield.x, ch * 0.16);
+        ctx.lineTo(p.shield.x, ch * 0.84);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = active ? '#064E3B' : '#1E293B';
+        ctx.strokeStyle = active ? '#10B981' : '#475569';
+        ctx.lineWidth = 1;
+        roundRect(ctx, p.shield.x - 46, ch * 0.06, 92, 22, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = active ? '#6EE7B7' : '#94A3B8';
+        ctx.font = '600 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(state.defenses.parameterized ? 'PARAM SAFE' : active ? `WAF ${Math.round(def * 100)}%` : 'NO DEFENSE', p.shield.x, ch * 0.06 + 14);
+        ctx.restore();
+      }
+
+      // 5. SQL Database Cylinder
+      ctx.save();
+      const dbStroke = dbDanger ? '#F43F5E' : idx === 6 ? '#10B981' : '#38BDF8';
+      const dbFill = dbDanger ? 'rgba(244, 63, 94, 0.16)' : '#0F172A';
+      if (dbDanger) {
+        const pulse = 36 + Math.sin(frameCount * 0.12) * 5;
+        ctx.beginPath();
+        ctx.arc(p.db.x, p.db.y, pulse, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.4)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      // Cylinder body
+      roundRect(ctx, p.db.x - 28, p.db.y - 28, 56, 56, 10);
+      ctx.fillStyle = dbFill;
+      ctx.fill();
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = dbStroke;
+      ctx.stroke();
+      // DB disk rings
+      ctx.strokeStyle = dbStroke;
+      ctx.lineWidth = 1.4;
+      [-10, 2, 14].forEach((dy) => {
+        ctx.beginPath();
+        ctx.ellipse(p.db.x, p.db.y + dy, 16, 4.5, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+      ctx.fillStyle = '#E2E8F0';
+      ctx.font = '600 11px Inter, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('SQL Database', p.db.x, p.db.y + 44);
+      const dbStatus = idx === 0 ? 'HEALTHY'
+        : idx === 1 ? 'ERROR LEAK'
+        : idx === 2 ? (state.bypassPayload === 'normal' ? 'AUTH OK' : 'BYPASSED')
+        : idx === 3 ? 'DUMPING ROWS'
+        : idx === 4 ? (state.blindMode === 'time' ? 'SLEEP DELAY' : 'PROBING')
+        : idx === 5 ? 'COMPROMISED'
+        : state.defenses.parameterized ? 'PROTECTED' : 'AT RISK';
+      ctx.font = '600 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillStyle = dbDanger ? '#FDA4AF' : idx === 1 || idx === 4 ? '#FCD34D' : '#6EE7B7';
+      ctx.fillText(dbStatus, p.db.x, p.db.y + 58);
+      ctx.restore();
+
+      animId = requestAnimationFrame(stepSimulation);
+    }
+
+    function drawLine(a, b) {
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+    }
+
+    function drawCircleNode(x, y, r, fill, stroke, label, labelColor) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = stroke;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x, y, r * 0.35, 0, Math.PI * 2);
+      ctx.fillStyle = stroke;
+      ctx.fill();
+      if (label) {
+        ctx.fillStyle = labelColor || '#CBD5E1';
+        ctx.font = '600 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, x, y + r + 14);
+      }
+      ctx.restore();
+    }
+
+    function roundRect(context, x, y, w, h, radius) {
+      context.beginPath();
+      context.moveTo(x + radius, y);
+      context.lineTo(x + w - radius, y);
+      context.quadraticCurveTo(x + w, y, x + w, y + radius);
+      context.lineTo(x + w, y + h - radius);
+      context.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+      context.lineTo(x + radius, y + h);
+      context.quadraticCurveTo(x, y + h, x, y + h - radius);
+      context.lineTo(x, y + radius);
+      context.quadraticCurveTo(x, y, x + radius, y);
+      context.closePath();
+    }
+
+    // =========================================================================
+    // 4. TELEMETRY & UI RENDERING
+    // =========================================================================
+    function computeTelemetry() {
+      const idx = state.currentSlide;
+      if (idx === 0) return { mode: 'NORMAL', rows: '0', latency: '14', integrity: 100, status: 'healthy' };
+      if (idx === 1) return { mode: 'SYNTAX ERR', rows: '0', latency: '28', integrity: 92, status: 'warn' };
+      if (idx === 2) {
+        if (state.bypassPayload === 'normal') return { mode: 'NORMAL', rows: '0', latency: '16', integrity: 100, status: 'healthy' };
+        return { mode: 'BYPASS', rows: '1 (admin)', latency: '19', integrity: 45, status: 'danger' };
+      }
+      if (idx === 3) {
+        const count = state.unionTable === 'users' ? '4,820' : state.unionTable === 'keys' ? '34 keys' : '12,400';
+        return { mode: 'UNION', rows: count, latency: '185', integrity: 24, status: 'danger' };
+      }
+      if (idx === 4) {
+        return {
+          mode: state.blindMode === 'time' ? 'TIME BLIND' : 'BOOL BLIND',
+          rows: `${state.blindChars}/8 chars`,
+          latency: state.blindMode === 'time' ? '3,018' : '22',
+          integrity: Math.max(30, 88 - state.blindChars * 7),
+          status: 'warn'
+        };
+      }
+      if (idx === 5) {
+        const dmg = state.impactEvents.dump * 20 + state.impactEvents.tamper * 25 + state.impactEvents.drop * 40;
+        return {
+          mode: 'TAKEOVER',
+          rows: state.impactEvents.drop > 0 ? 'WIPED' : 'ALL',
+          latency: '412',
+          integrity: Math.max(5, 35 - dmg),
+          status: 'danger'
+        };
+      }
+      const def = getDefenseStrength();
+      if (state.defenses.parameterized) {
+        return { mode: 'PREPARED', rows: '0', latency: '12', integrity: 100, status: 'healthy' };
+      }
+      return {
+        mode: def > 0 ? 'PARTIAL' : 'EXPOSED',
+        rows: def > 0 ? 'PARTIAL' : '4,820',
+        latency: '48',
+        integrity: Math.round(25 + def * 140),
+        status: def > 0 ? 'warn' : 'danger'
+      };
+    }
+
+    function updateTelemetryUI() {
+      const t = computeTelemetry();
+      const modeEl = document.getElementById('metric-mode');
+      const rowsEl = document.getElementById('metric-rows');
+      const latEl = document.getElementById('metric-latency');
+      const intEl = document.getElementById('metric-integrity');
+      const intBar = document.getElementById('metric-integrity-bar');
+
+      modeEl.textContent = t.mode;
+      rowsEl.textContent = t.rows;
+      latEl.textContent = t.latency;
+      intEl.textContent = `${Math.min(100, t.integrity)}%`;
+      intBar.style.width = `${Math.min(100, t.integrity)}%`;
+
+      const cMap = {
+        healthy: { text: 'text-emerald-400', bar: 'bg-emerald-400' },
+        warn: { text: 'text-amber-400', bar: 'bg-amber-400' },
+        danger: { text: 'text-rose-400', bar: 'bg-rose-500' }
+      };
+      const c = cMap[t.status];
+      modeEl.className = `text-base sm:text-lg font-mono font-semibold ${t.status === 'healthy' ? 'text-sky-300' : c.text}`;
+      rowsEl.className = `text-base sm:text-lg font-mono font-semibold ${c.text}`;
+      intEl.className = `text-base sm:text-lg font-mono font-semibold ${c.text}`;
+      intBar.className = `h-full transition-all duration-300 ${c.bar}`;
+
+      document.getElementById('inspector-log').textContent = SLIDES[state.currentSlide].getInspectorLog(state);
+    }
+
+    function showCanvasToast(message, tone = 'rose') {
+      const toast = document.getElementById('canvas-toast');
+      toast.textContent = message;
+      toast.className = `absolute bottom-3 left-3 right-3 sm:left-auto sm:right-3 sm:max-w-sm px-3.5 py-2.5 rounded-xl bg-slate-900/95 shadow-lg backdrop-blur-md text-xs font-mono transition-all border ${
+        tone === 'emerald' ? 'border-emerald-500/40 text-emerald-200'
+          : tone === 'amber' ? 'border-amber-500/40 text-amber-200'
+          : 'border-rose-500/40 text-rose-200'
+      }`;
+      toast.classList.remove('hidden');
+      clearTimeout(showCanvasToast._timer);
+      showCanvasToast._timer = setTimeout(() => toast.classList.add('hidden'), 3600);
+    }
+
+    function renderSlideControls() {
+      const container = document.getElementById('slide-controls');
+      const idx = state.currentSlide;
+      container.innerHTML = '';
+
+      if (idx === 0) {
+        container.innerHTML = `
+          <div class="inline-flex rounded-lg bg-slate-900 p-0.5 border border-slate-700/80">
+            ${['alice', 'bob', 'maya'].map((u) => `
+              <button data-u="${u}" type="button" class="ctrl-user-btn px-3 py-1.5 rounded-md text-xs font-mono transition cursor-pointer ${
+                state.normalUser === u ? 'bg-sky-500/20 text-sky-300 border border-sky-500/30' : 'text-slate-400 hover:text-slate-200'
+              }">${u}</button>
+            `).join('')}
+          </div>
+          <button id="ctrl-run-normal" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 transition cursor-pointer">
+            Send Login Query
+          </button>
+        `;
+        container.querySelectorAll('.ctrl-user-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.normalUser = btn.dataset.u;
+            renderSlideControls();
+            updateTelemetryUI();
+          });
+        });
+        document.getElementById('ctrl-run-normal').addEventListener('click', () => {
+          const p = getPos();
+          spawnPacket(p.client, p.webapp, 'legit', 0.025, state.normalUser);
+          showCanvasToast(`Normal SELECT executed for "${state.normalUser}" (14ms).`, 'emerald');
+        });
+      } else if (idx === 1) {
+        const opts = [
+          { id: 'quote', label: "Single Quote (')" },
+          { id: 'comment', label: "Comment (--)" },
+          { id: 'order', label: 'ORDER BY 99' }
+        ];
+        container.innerHTML = `
+          <div class="flex flex-wrap items-center gap-1.5">
+            ${opts.map((o) => `
+              <button data-probe="${o.id}" type="button" class="ctrl-probe-btn px-2.5 py-1.5 rounded-lg text-xs font-mono border transition cursor-pointer ${
+                state.probeType === o.id ? 'bg-amber-500/20 text-amber-300 border-amber-500/40' : 'bg-slate-900 text-slate-400 border-slate-700 hover:text-slate-200'
+              }">${o.label}</button>
+            `).join('')}
+          </div>
+          <button id="ctrl-send-probe" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition cursor-pointer">
+            Send Probe
+          </button>
+        `;
+        container.querySelectorAll('.ctrl-probe-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.probeType = btn.dataset.probe;
+            renderSlideControls();
+            updateTelemetryUI();
+          });
+        });
+        document.getElementById('ctrl-send-probe').addEventListener('click', () => {
+          const p = getPos();
+          spawnPacket(p.attacker, p.webapp, 'probe', 0.028, state.probeType.toUpperCase());
+          showCanvasToast('Verbose SQL error returned—database parser exposed!', 'amber');
+        });
+      } else if (idx === 2) {
+        const payloads = [
+          { id: 'normal', label: 'Normal Wrong Pass' },
+          { id: 'or1', label: "' OR '1'='1' --" },
+          { id: 'admin', label: "admin' --" }
+        ];
+        container.innerHTML = `
+          <div class="flex flex-wrap items-center gap-1.5">
+            ${payloads.map((pl) => `
+              <button data-pl="${pl.id}" type="button" class="ctrl-bypass-btn px-2.5 py-1.5 rounded-lg text-xs font-mono border transition cursor-pointer ${
+                state.bypassPayload === pl.id ? 'bg-rose-500/20 text-rose-300 border-rose-500/40' : 'bg-slate-900 text-slate-400 border-slate-700 hover:text-slate-200'
+              }">${pl.label}</button>
+            `).join('')}
+          </div>
+          <button id="ctrl-submit-bypass" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 transition cursor-pointer">
+            Submit Login
+          </button>
+        `;
+        container.querySelectorAll('.ctrl-bypass-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.bypassPayload = btn.dataset.pl;
+            renderSlideControls();
+            updateTelemetryUI();
+          });
+        });
+        document.getElementById('ctrl-submit-bypass').addEventListener('click', () => {
+          const p = getPos();
+          const isAtk = state.bypassPayload !== 'normal';
+          spawnPacket(p.attacker, p.webapp, isAtk ? 'attack' : 'legit', 0.026, isAtk ? 'BYPASS' : '401');
+          showCanvasToast(
+            isAtk ? 'Authentication bypassed! Logged in as SUPERADMIN without a password.' : '401 Unauthorized — normal failed login rejected.',
+            isAtk ? 'rose' : 'emerald'
+          );
+        });
+      } else if (idx === 3) {
+        const tables = [
+          { id: 'users', label: 'users (hashes)' },
+          { id: 'keys', label: 'api_keys' },
+          { id: 'orders', label: 'orders (PII)' }
+        ];
+        container.innerHTML = `
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-xs text-slate-400">Target Table:</span>
+            ${tables.map((tb) => `
+              <button data-tb="${tb.id}" type="button" class="ctrl-tb-btn px-2.5 py-1.5 rounded-lg text-xs font-mono border transition cursor-pointer ${
+                state.unionTable === tb.id ? 'bg-rose-500/20 text-rose-300 border-rose-500/40' : 'bg-slate-900 text-slate-400 border-slate-700 hover:text-slate-200'
+              }">${tb.label}</button>
+            `).join('')}
+          </div>
+          <button id="ctrl-run-union" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 transition cursor-pointer">
+            Execute UNION Dump
+          </button>
+        `;
+        container.querySelectorAll('.ctrl-tb-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.unionTable = btn.dataset.tb;
+            renderSlideControls();
+            updateTelemetryUI();
+          });
+        });
+        document.getElementById('ctrl-run-union').addEventListener('click', () => {
+          const p = getPos();
+          for (let i = 0; i < 3; i++) spawnPacket(p.attacker, p.webapp, 'attack', 0.024 + i * 0.004, 'UNION');
+          showCanvasToast(`UNION SELECT exfiltrated rows from "${state.unionTable}" table!`, 'rose');
+        });
+      } else if (idx === 4) {
+        container.innerHTML = `
+          <div class="inline-flex rounded-lg bg-slate-900 p-0.5 border border-slate-700/80">
+            <button id="ctrl-blind-time" type="button" class="px-3 py-1.5 rounded-md text-xs font-medium transition cursor-pointer ${state.blindMode === 'time' ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'text-slate-400 hover:text-slate-200'}">Time-Based SLEEP()</button>
+            <button id="ctrl-blind-bool" type="button" class="px-3 py-1.5 rounded-md text-xs font-medium transition cursor-pointer ${state.blindMode === 'bool' ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'text-slate-400 hover:text-slate-200'}">Boolean True/False</button>
+          </div>
+          <button id="ctrl-blind-next" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition cursor-pointer">
+            Infer Next Character (${state.blindChars}/${SECRET_EXTRACT.length})
+          </button>
+        `;
+        document.getElementById('ctrl-blind-time').addEventListener('click', () => { state.blindMode = 'time'; renderSlideControls(); updateTelemetryUI(); });
+        document.getElementById('ctrl-blind-bool').addEventListener('click', () => { state.blindMode = 'bool'; renderSlideControls(); updateTelemetryUI(); });
+        document.getElementById('ctrl-blind-next').addEventListener('click', () => {
+          state.blindChars = state.blindChars < SECRET_EXTRACT.length ? state.blindChars + 1 : 1;
+          const p = getPos();
+          spawnPacket(p.attacker, p.webapp, 'probe', 0.018, `CHAR#${state.blindChars}`);
+          renderSlideControls();
+          updateTelemetryUI();
+          showCanvasToast(`Inferred char #${state.blindChars}: "${SECRET_EXTRACT[state.blindChars - 1]}" via ${state.blindMode === 'time' ? '3s response delay' : 'boolean diff'}.`, 'amber');
+        });
+      } else if (idx === 5) {
+        container.innerHTML = `
+          <button id="ctrl-imp-dump" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/35 transition cursor-pointer">Dump Credentials</button>
+          <button id="ctrl-imp-tamper" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/35 transition cursor-pointer">Elevate Role (UPDATE)</button>
+          <button id="ctrl-imp-drop" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-rose-600/20 hover:bg-rose-600/30 text-rose-200 border border-rose-500/50 transition cursor-pointer">Simulate DROP TABLE</button>
+        `;
+        const fire = (kind, msg) => {
+          state.impactEvents[kind]++;
+          state.lastImpactMsg = msg;
+          const p = getPos();
+          spawnPacket(p.attacker, p.webapp, 'attack', 0.03, kind.toUpperCase());
+          updateTelemetryUI();
+          showCanvasToast(msg, 'rose');
+        };
+        document.getElementById('ctrl-imp-dump').addEventListener('click', () => fire('dump', 'All 4,820 password hashes & user emails exported!'));
+        document.getElementById('ctrl-imp-tamper').addEventListener('click', () => fire('tamper', 'UPDATE users SET role="admin" succeeded via db_superuser!'));
+        document.getElementById('ctrl-imp-drop').addEventListener('click', () => fire('drop', 'CRITICAL: Stacked query dropped orders table—service halted!'));
+      } else if (idx === 6) {
+        const defs = [
+          { key: 'parameterized', label: 'Parameterized Queries', sub: 'Primary Fix' },
+          { key: 'validation', label: 'Input Allowlist', sub: 'Schema Check' },
+          { key: 'leastPrivWaf', label: 'Least-Priv DB + WAF', sub: 'Blast Radius' }
+        ];
+        container.innerHTML = defs.map((d) => {
+          const on = state.defenses[d.key];
+          return `
+            <button data-def="${d.key}" type="button" class="ctrl-def-btn inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer ${
+              on ? 'bg-emerald-500/20 text-emerald-200 border-emerald-500/40' : 'bg-slate-900 text-slate-400 border-slate-700 hover:text-slate-200'
+            }">
+              <span class="w-2 h-2 rounded-full ${on ? 'bg-emerald-400' : 'bg-slate-600'}"></span>
+              <span>${d.label}</span>
+              <span class="text-[10px] font-mono opacity-75">${d.sub}</span>
+            </button>
+          `;
+        }).join('');
+        container.querySelectorAll('.ctrl-def-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.defenses[btn.dataset.def] = !state.defenses[btn.dataset.def];
+            renderSlideControls();
+            updateTelemetryUI();
+            if (state.defenses.parameterized) {
+              showCanvasToast('Prepared Statements active—injected quotes treated strictly as data!', 'emerald');
+            } else {
+              showCanvasToast('Warning: Without Parameterized Queries, string concatenation remains vulnerable!', 'amber');
+            }
+          });
+        });
+      }
+    }
+
+    function renderStepDots() {
+      const html = SLIDES.map((s, i) => {
+        const active = i === state.currentSlide;
+        const completed = i < state.currentSlide;
+        return `
+          <button type="button" data-slide-idx="${i}" title="Step ${s.id}: ${s.title}"
+            class="step-dot-btn h-2.5 rounded-full transition-all duration-200 cursor-pointer ${
+              active ? 'w-7 bg-amber-400 shadow-sm shadow-amber-400/50'
+                : completed ? 'w-2.5 bg-amber-500/50 hover:bg-amber-400/80'
+                : 'w-2.5 bg-slate-700 hover:bg-slate-500'
+            }" aria-label="Go to slide ${s.id}: ${s.title}"></button>
+        `;
+      }).join('');
+      document.getElementById('header-step-dots').innerHTML = html;
+      document.getElementById('mobile-step-dots').innerHTML = html;
+      document.querySelectorAll('.step-dot-btn').forEach((btn) => {
+        btn.addEventListener('click', () => goToSlide(Number(btn.dataset.slideIdx)));
+      });
+    }
+
+    function renderSlide() {
+      const slide = SLIDES[state.currentSlide];
+      const total = SLIDES.length;
+      packets = [];
+      ripples = [];
+
+      document.getElementById('top-progress-bar').style.width = `${((state.currentSlide + 1) / total) * 100}%`;
+
+      const badgeStyles = {
+        sky: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+        amber: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+        rose: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+        emerald: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+      };
+      const dotStyles = { sky: 'bg-sky-400', amber: 'bg-amber-400', rose: 'bg-rose-500', emerald: 'bg-emerald-400' };
+
+      const stepBadge = document.getElementById('slide-step-badge');
+      stepBadge.className = `inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-medium border ${badgeStyles[slide.badgeColor]}`;
+      stepBadge.textContent = `Step ${slide.id} of ${total}`;
+
+      document.getElementById('stage-status-dot').className = `w-2 h-2 rounded-full animate-pulse ${dotStyles[slide.badgeColor]}`;
+      document.getElementById('canvas-phase-pill').textContent = slide.phaseCode;
+      document.getElementById('slide-category-tag').textContent = slide.category;
+      document.getElementById('slide-title').textContent = slide.title;
+      document.getElementById('slide-summary').textContent = slide.summary;
+      document.getElementById('inspector-title').textContent = slide.inspectorTitle;
+      document.getElementById('inspector-badge').textContent = slide.inspectorBadge;
+      document.getElementById('slide-takeaway').textContent = slide.takeaway;
+
+      document.getElementById('slide-bullets').innerHTML = slide.bullets.map((b) => `
+        <li class="flex items-start gap-2.5">
+          <span class="w-1.5 h-1.5 rounded-full mt-2 shrink-0 ${dotStyles[slide.badgeColor]}"></span>
+          <span class="leading-relaxed">${b}</span>
+        </li>
+      `).join('');
+
+      const contentArea = document.getElementById('slide-content-area');
+      contentArea.classList.remove('animate-slide-in');
+      void contentArea.offsetWidth;
+      contentArea.classList.add('animate-slide-in');
+
+      document.getElementById('footer-counter').textContent = `${slide.id} / ${total}`;
+      document.getElementById('btn-prev').disabled = state.currentSlide === 0;
+      document.getElementById('btn-next-label').textContent = state.currentSlide === total - 1 ? 'Take Quiz' : 'Next Step';
+
+      renderStepDots();
+      renderSlideControls();
+      updateTelemetryUI();
+      if (window.HDHTProgress) window.HDHTProgress.recordSlide('sqli', state.currentSlide, total);
+    }
+
+    function goToSlide(index) {
+      if (index < 0 || index >= SLIDES.length) return;
+      state.currentSlide = index;
+      renderSlide();
+    }
+
+    // =========================================================================
+    // 5. KNOWLEDGE CHECK QUIZ MODAL
+    // =========================================================================
+    function openQuiz() {
+      state.quizIndex = 0; state.quizScore = 0; state.quizAnswered = false; state.quizSelected = null;
+      document.getElementById('quiz-modal').classList.remove('hidden');
+      renderQuiz();
+    }
+    function closeQuiz() { document.getElementById('quiz-modal').classList.add('hidden'); }
+
+    function renderQuiz() {
+      const body = document.getElementById('quiz-body');
+      if (state.quizIndex >= QUIZ_QUESTIONS.length) {
+        if (window.HDHTProgress) window.HDHTProgress.recordQuiz('sqli', state.quizScore, QUIZ_QUESTIONS.length);
+        body.innerHTML = `
+          <div class="text-center py-4 space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center mx-auto">
+              <i data-lucide="award" class="w-6 h-6 text-emerald-400"></i>
+            </div>
+            <h4 class="text-lg font-bold text-white">Quiz Complete!</h4>
+            <p class="text-sm text-slate-300">You scored <strong class="text-emerald-400 font-mono">${state.quizScore} / ${QUIZ_QUESTIONS.length}</strong> on SQL Injection mechanics and defenses.</p>
+            <div class="pt-2 flex items-center justify-center gap-2">
+              <button id="quiz-retry" type="button" class="px-4 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer">Retry Quiz</button>
+              <a href="../index.html" class="px-4 py-2 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950">All Modules</a>
+            </div>
+          </div>
+        `;
+        lucide.createIcons();
+        document.getElementById('quiz-retry').addEventListener('click', openQuiz);
+        return;
+      }
+
+      const item = QUIZ_QUESTIONS[state.quizIndex];
+      body.innerHTML = `
+        <div class="flex items-center justify-between text-xs font-mono text-slate-400">
+          <span>Question ${state.quizIndex + 1} of ${QUIZ_QUESTIONS.length}</span>
+          <span>Score: ${state.quizScore}</span>
+        </div>
+        <p class="text-sm sm:text-base font-medium text-slate-100 leading-relaxed">${item.q}</p>
+        <div class="space-y-2">
+          ${item.options.map((opt, idx) => {
+            let cls = 'bg-slate-900/80 border-slate-700/80 text-slate-200 hover:border-amber-500/50';
+            if (state.quizAnswered) {
+              if (idx === item.correct) cls = 'bg-emerald-500/15 border-emerald-500/50 text-emerald-200';
+              else if (idx === state.quizSelected) cls = 'bg-rose-500/15 border-rose-500/50 text-rose-200';
+              else cls = 'bg-slate-900/40 border-slate-800 text-slate-500';
+            }
+            return `<button type="button" data-opt="${idx}" ${state.quizAnswered ? 'disabled' : ''} class="quiz-opt-btn w-full text-left px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm transition cursor-pointer ${cls}">${opt}</button>`;
+          }).join('')}
+        </div>
+        ${state.quizAnswered ? `
+          <div class="p-3 rounded-xl bg-slate-900 border border-slate-700/80 text-xs text-slate-300 leading-relaxed">
+            <strong class="${state.quizSelected === item.correct ? 'text-emerald-400' : 'text-amber-400'}">${state.quizSelected === item.correct ? 'Correct!' : 'Not quite:'}</strong> ${item.explanation}
+          </div>
+          <div class="flex justify-end">
+            <button id="quiz-next-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 cursor-pointer">${state.quizIndex === QUIZ_QUESTIONS.length - 1 ? 'See Results' : 'Next Question'}</button>
+          </div>
+        ` : ''}
+      `;
+      body.querySelectorAll('.quiz-opt-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (state.quizAnswered) return;
+          state.quizSelected = Number(btn.dataset.opt);
+          state.quizAnswered = true;
+          if (state.quizSelected === item.correct) state.quizScore++;
+          renderQuiz();
+        });
+      });
+      const nextBtn = document.getElementById('quiz-next-btn');
+      if (nextBtn) {
+        nextBtn.addEventListener('click', () => {
+          state.quizIndex++; state.quizAnswered = false; state.quizSelected = null;
+          renderQuiz();
+        });
+      }
+    }
+
+    // =========================================================================
+    // 6. EVENT LISTENERS & INIT
+    // =========================================================================
+    document.getElementById('btn-prev').addEventListener('click', () => goToSlide(state.currentSlide - 1));
+    document.getElementById('btn-next').addEventListener('click', () => {
+      if (state.currentSlide === SLIDES.length - 1) openQuiz();
+      else goToSlide(state.currentSlide + 1);
+    });
+    document.getElementById('btn-reset-slide').addEventListener('click', () => {
+      state.normalUser = 'alice'; state.probeType = 'quote'; state.bypassPayload = 'or1';
+      state.unionTable = 'users'; state.blindMode = 'time'; state.blindChars = 3;
+      state.impactEvents = { dump: 1, tamper: 0, drop: 0 };
+      state.lastImpactMsg = 'Unpatched login endpoint exploited; waiting for next simulated action.';
+      state.defenses = { parameterized: true, validation: true, leastPrivWaf: true };
+      renderSlide();
+      showCanvasToast('Simulation parameters reset to defaults.', 'emerald');
+    });
+    document.getElementById('btn-open-quiz').addEventListener('click', openQuiz);
+    document.getElementById('btn-close-quiz').addEventListener('click', closeQuiz);
+    document.getElementById('quiz-modal').addEventListener('click', (e) => { if (e.target.id === 'quiz-modal') closeQuiz(); });
+    document.addEventListener('keydown', (e) => {
+      if (!document.getElementById('quiz-modal').classList.contains('hidden')) {
+        if (e.key === 'Escape') closeQuiz();
+        return;
+      }
+      if (e.key === 'ArrowRight' && state.currentSlide < SLIDES.length - 1) goToSlide(state.currentSlide + 1);
+      else if (e.key === 'ArrowLeft' && state.currentSlide > 0) goToSlide(state.currentSlide - 1);
+    });
+    window.addEventListener('resize', resizeCanvas);
+
+    window.onload = () => {
+      if (window.initModuleNav) window.initModuleNav('sqli', '../');
+      lucide.createIcons();
+      resizeCanvas();
+      renderSlide();
+      if (animId) cancelAnimationFrame(animId);
+      animId = requestAnimationFrame(stepSimulation);
+    };
+  </script>
+</body>
+</html>
