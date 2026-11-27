@@ -8,6 +8,7 @@
   const MODULES = [
     {
       id: 'ddos',
+      section: 'fundamentals',
       number: '01',
       title: 'DDoS Anatomy',
       shortTitle: 'DDoS',
@@ -24,6 +25,7 @@
     },
     {
       id: 'sqli',
+      section: 'fundamentals',
       number: '02',
       title: 'SQL Injection (SQLi)',
       shortTitle: 'SQL Injection',
@@ -40,6 +42,7 @@
     },
     {
       id: 'xss',
+      section: 'fundamentals',
       number: '03',
       title: 'Cross-Site Scripting (XSS)',
       shortTitle: 'XSS',
@@ -56,6 +59,7 @@
     },
     {
       id: 'phishing',
+      section: 'fundamentals',
       number: '04',
       title: 'Phishing & Credential Harvesting',
       shortTitle: 'Phishing',
@@ -72,6 +76,7 @@
     },
     {
       id: 'mitm',
+      section: 'fundamentals',
       number: '05',
       title: 'Man-in-the-Middle (MitM)',
       shortTitle: 'MitM & ARP',
@@ -88,6 +93,7 @@
     },
     {
       id: 'ransomware',
+      section: 'fundamentals',
       number: '06',
       title: 'Ransomware Attack Lifecycle',
       shortTitle: 'Ransomware',
@@ -101,6 +107,26 @@
       summary:
         'Step through a modern double-extortion intrusion from initial foothold and lateral SMB movement to data exfiltration, mass encryption, and immutable backup recovery.',
       topics: ['Lateral Movement', 'Double Extortion', 'EDR & Immutable Backups']
+    },
+    {
+      id: 'notpetya_2017',
+      section: 'incidents',
+      number: 'RW-01',
+      year: '2017',
+      impact: '$10B+ Global Damage',
+      attribution: 'Supply-Chain Wiper',
+      title: '2017 NotPetya Incident',
+      shortTitle: 'NotPetya (2017)',
+      category: 'Real-World Incident',
+      cia: 'Availability · Integrity',
+      difficulty: 'Case Study',
+      steps: 8,
+      path: 'incidents/notpetya_2017.html',
+      icon: 'flame',
+      accent: 'rose',
+      summary:
+        'Dissect the costliest cyberattack in history: how a trojanized Ukrainian tax-software update unleashed an EternalBlue + Mimikatz wiper across Maersk, Merck, and global infrastructure—and how defenders responded.',
+      topics: ['M.E.Doc Supply Chain', 'EternalBlue + Mimikatz', 'Ghana DC Recovery']
     }
   ];
 
@@ -185,6 +211,45 @@
     const progress = Progress.getAll();
     const current = MODULES.find((m) => m.id === currentModuleId) || MODULES[0];
 
+    const groups = [
+      { key: 'fundamentals', label: 'Attack Fundamentals' },
+      { key: 'incidents', label: 'Real-World Incidents' }
+    ];
+
+    const renderGroupHtml = (group) => {
+      const items = MODULES.filter((m) => m.section === group.key);
+      if (items.length === 0) return '';
+      return `
+        <div class="px-3 pt-2 pb-1 text-[10px] font-mono uppercase tracking-wider text-slate-500">${group.label}</div>
+        ${items.map((m) => {
+          const isCurrent = m.id === currentModuleId;
+          const p = progress[m.id];
+          const done = p && p.completed;
+          return `
+            <a href="${prefix}${m.path}"
+               class="flex items-center gap-2.5 px-3 py-2 text-xs transition ${
+                 isCurrent
+                   ? 'bg-sky-500/15 text-sky-200'
+                   : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
+               }">
+              <span class="font-mono text-[10px] w-9 shrink-0 ${isCurrent ? 'text-sky-400 font-semibold' : 'text-slate-500'}">${m.number}</span>
+              <div class="min-w-0 flex-1">
+                <div class="font-medium truncate">${m.title}</div>
+                <div class="text-[10px] text-slate-400 truncate">${m.year ? `${m.year} · ${m.impact}` : `${m.category} · ${m.cia}`}</div>
+              </div>
+              ${
+                done
+                  ? '<span class="shrink-0 text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Done</span>'
+                  : isCurrent
+                    ? '<span class="shrink-0 w-1.5 h-1.5 rounded-full bg-sky-400"></span>'
+                    : ''
+              }
+            </a>
+          `;
+        }).join('')}
+      `;
+    };
+
     slot.innerHTML = `
       <div class="flex items-center gap-1.5">
         <a href="${prefix}index.html"
@@ -197,42 +262,17 @@
           <button id="hdht-switcher-btn" type="button" aria-haspopup="true" aria-expanded="false"
                   class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-900/90 hover:bg-slate-800 text-slate-200 border border-slate-700/80 transition cursor-pointer">
             <span class="font-mono text-[10px] text-slate-400">${current.number}</span>
-            <span class="hidden md:inline max-w-[120px] truncate">${current.shortTitle}</span>
+            <span class="hidden md:inline max-w-[130px] truncate">${current.shortTitle}</span>
             <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400"></i>
           </button>
           <div id="hdht-switcher-menu"
-               class="hidden absolute left-0 mt-2 w-72 rounded-xl bg-slate-950/95 border border-slate-700/90 shadow-2xl shadow-black/70 backdrop-blur-xl py-1.5 z-50">
+               class="hidden absolute left-0 mt-2 w-80 rounded-xl bg-slate-950/95 border border-slate-700/90 shadow-2xl shadow-black/70 backdrop-blur-xl py-1.5 z-50">
             <div class="px-3 py-1.5 border-b border-slate-800/90 flex items-center justify-between">
               <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Swap Learning Module</span>
               <a href="${prefix}index.html" class="text-[11px] text-sky-400 hover:text-sky-300 font-medium">View Hub →</a>
             </div>
             <div class="py-1 max-h-[70vh] overflow-y-auto">
-              ${MODULES.map((m) => {
-                const isCurrent = m.id === currentModuleId;
-                const p = progress[m.id];
-                const done = p && p.completed;
-                return `
-                  <a href="${prefix}${m.path}"
-                     class="flex items-center gap-2.5 px-3 py-2 text-xs transition ${
-                       isCurrent
-                         ? 'bg-sky-500/15 text-sky-200'
-                         : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
-                     }">
-                    <span class="font-mono text-[10px] w-5 shrink-0 ${isCurrent ? 'text-sky-400 font-semibold' : 'text-slate-500'}">${m.number}</span>
-                    <div class="min-w-0 flex-1">
-                      <div class="font-medium truncate">${m.title}</div>
-                      <div class="text-[10px] text-slate-400 truncate">${m.category} · ${m.cia}</div>
-                    </div>
-                    ${
-                      done
-                        ? '<span class="shrink-0 text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Done</span>'
-                        : isCurrent
-                          ? '<span class="shrink-0 w-1.5 h-1.5 rounded-full bg-sky-400"></span>'
-                          : ''
-                    }
-                  </a>
-                `;
-              }).join('')}
+              ${groups.map(renderGroupHtml).join('')}
             </div>
           </div>
         </div>

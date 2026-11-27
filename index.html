@@ -508,6 +508,74 @@
       font-size: 14px;
     }
 
+    /* Section Headings */
+    .catalog-section {
+      margin-bottom: 40px;
+    }
+
+    .catalog-section:last-of-type {
+      margin-bottom: 0;
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .section-head h2 {
+      margin: 0 0 4px;
+      font-size: 20px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      color: #f8fafc;
+    }
+
+    .section-head p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+
+    .section-count {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .incident-impact-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #fecdd3;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(244, 63, 94, 0.14);
+      border: 1px solid rgba(244, 63, 94, 0.3);
+    }
+
+    .module-card.is-incident .launch-link {
+      background: rgba(251, 113, 133, 0.14);
+      color: #fecdd3;
+      border-color: rgba(251, 113, 133, 0.32);
+    }
+
+    .module-card.is-incident:hover .launch-link {
+      background: var(--accent-rose);
+      color: #090d16;
+      border-color: var(--accent-rose);
+    }
+
     /* How It Works Strip */
     .methodology {
       margin-top: 44px;
@@ -639,24 +707,24 @@
           <p class="hero-eyebrow">Interactive Cybersecurity Learning Suite</p>
           <h1>How Did They Hack That?</h1>
           <p>
-            Step inside six of the most common real-world cyberattacks. Each module pairs a live animated
-            topology with synthetic telemetry, hands-on lab controls, and toggleable defense-in-depth mitigations.
+            Explore both foundational attack mechanics and historical real-world cyber incidents. Each module pairs
+            a live animated topology with synthetic telemetry, hands-on lab controls, and defensive response walkthroughs.
           </p>
         </div>
 
         <div class="hero-stats" aria-label="Curriculum overview">
           <div class="stat-item">
-            <span class="stat-value">6</span>
+            <span class="stat-value" id="stat-modules">7</span>
             <span class="stat-label">Modules</span>
           </div>
           <div class="stat-divider"></div>
           <div class="stat-item">
-            <span class="stat-value">42</span>
+            <span class="stat-value" id="stat-steps">50</span>
             <span class="stat-label">Interactive Steps</span>
           </div>
           <div class="stat-divider"></div>
           <div class="stat-item">
-            <span class="stat-value">18</span>
+            <span class="stat-value" id="stat-quizzes">21</span>
             <span class="stat-label">Quiz Checks</span>
           </div>
         </div>
@@ -665,8 +733,9 @@
 
     <section aria-label="Filter modules">
       <div class="toolbar">
-        <div class="filter-group" id="category-filters" role="group" aria-label="Filter by attack layer">
-          <button type="button" class="filter-tab" data-cat="All" aria-pressed="true">All Modules (6)</button>
+        <div class="filter-group" id="category-filters" role="group" aria-label="Filter by category">
+          <button type="button" class="filter-tab" data-cat="All" aria-pressed="true" id="tab-all">All Modules</button>
+          <button type="button" class="filter-tab" data-cat="Real-World Incident" aria-pressed="false">Real-World Attacks</button>
           <button type="button" class="filter-tab" data-cat="Network" aria-pressed="false">Network</button>
           <button type="button" class="filter-tab" data-cat="Web Application" aria-pressed="false">Web Application</button>
           <button type="button" class="filter-tab" data-cat="Human & Endpoint" aria-pressed="false">Human &amp; Endpoint</button>
@@ -674,40 +743,38 @@
 
         <div class="search-wrap">
           <i data-lucide="search"></i>
-          <input id="module-search" type="search" class="search-input" placeholder="Search attack, exploit, or defense..." aria-label="Search modules" />
+          <input id="module-search" type="search" class="search-input" placeholder="Search attack, incident, or defense..." aria-label="Search modules" />
         </div>
       </div>
     </section>
 
-    <section aria-label="Learning modules">
-      <div id="module-grid" class="module-grid"></div>
-    </section>
+    <div id="catalog-sections" aria-label="Learning module sections"></div>
 
     <section class="methodology" aria-label="How each interactive lab works">
       <div class="methodology-head">
-        <h2>Consistent 7-Stage Flow Across Every Module</h2>
-        <span>Baseline → Exploit → Defense</span>
+        <h2>Consistent Multi-Stage Flow Across Every Module</h2>
+        <span>Baseline → Exploit → Response &amp; Defense</span>
       </div>
       <div class="method-grid">
         <div class="method-item">
           <span class="method-step">01</span>
           <div>
             <h3>Watch Live Topology &amp; Telemetry</h3>
-            <p>Every lab starts with healthy baseline traffic, then animates packets, queries, or lateral movement across real-time gauges.</p>
+            <p>Every lab starts with healthy baseline operations, then animates packets, queries, or worm propagation—with a Pause button whenever you want to read quietly.</p>
           </div>
         </div>
         <div class="method-item">
           <span class="method-step">02</span>
           <div>
             <h3>Experiment with Lab Controls</h3>
-            <p>Adjust attack vectors, payloads, and intensity while inspecting dynamic SQL, DOM, ARP, email, and EDR logs on each slide.</p>
+            <p>Adjust attack vectors, payloads, and intensity while inspecting dynamic SQL, DOM, ARP, email, EDR, and forensic logs on each slide.</p>
           </div>
         </div>
         <div class="method-item">
           <span class="method-step">03</span>
           <div>
-            <h3>Toggle Defense Layers &amp; Quiz</h3>
-            <p>Step 7 lets you turn modern mitigations on and off to verify impact—followed by a knowledge check that tracks progress locally.</p>
+            <h3>Incident Response, Defense &amp; Quiz</h3>
+            <p>Real-world case studies include how defenders actually responded in the field alongside toggleable modern mitigations and a knowledge check quiz.</p>
           </div>
         </div>
       </div>
@@ -725,11 +792,38 @@
       let activeCategory = 'All';
       let searchQuery = '';
 
-      const gridEl = document.getElementById('module-grid');
+      const sectionsEl = document.getElementById('catalog-sections');
       const completedEl = document.getElementById('completed-count');
       const continueBtn = document.getElementById('btn-continue-next');
       const continueLabel = document.getElementById('continue-label');
       const resetBtn = document.getElementById('btn-reset-progress');
+
+      const SECTION_META = [
+        {
+          key: 'fundamentals',
+          title: 'Attack Anatomy Fundamentals',
+          subtitle: 'Interactive 7-step labs explaining how common network, web, identity, and endpoint attacks work and how to stop them.'
+        },
+        {
+          key: 'incidents',
+          title: 'Real-World Cyber Attacks',
+          subtitle: 'Forensic case studies of major historical cyber incidents—covering both the attackers’ kill chain and how defenders actually responded.'
+        }
+      ];
+
+      function updateStats() {
+        const totalModules = modules.length;
+        const totalSteps = modules.reduce((sum, m) => sum + (m.steps || 7), 0);
+        const totalQuizzes = totalModules * 3;
+        const sm = document.getElementById('stat-modules');
+        const ss = document.getElementById('stat-steps');
+        const sq = document.getElementById('stat-quizzes');
+        const tabAll = document.getElementById('tab-all');
+        if (sm) sm.textContent = String(totalModules);
+        if (ss) ss.textContent = String(totalSteps);
+        if (sq) sq.textContent = String(totalQuizzes);
+        if (tabAll) tabAll.textContent = `All Modules (${totalModules})`;
+      }
 
       function updateHeaderProgress() {
         const progress = window.HDHTProgress ? window.HDHTProgress.getAll() : {};
@@ -760,8 +854,63 @@
             ? 'Review Lab 01'
             : p && p.maxSlide > 0
               ? `Continue ${nextModule.shortTitle}`
-              : `Start Lab ${nextModule.number}`;
+              : `Start ${nextModule.shortTitle}`;
         }
+      }
+
+      function renderCard(m, progress) {
+        const p = progress[m.id];
+        const maxStep = p ? Math.min(m.steps, (p.maxSlide || 0) + 1) : 0;
+        const done = Boolean(p && p.completed);
+        const pct = done ? 100 : Math.round((maxStep / m.steps) * 100);
+        const isIncident = m.section === 'incidents';
+        const statusLabel = done
+          ? `Quiz Passed (${p.quizBest}/${p.quizTotal})`
+          : maxStep > 0
+            ? `Explored ${maxStep} / ${m.steps} steps`
+            : `${m.steps} interactive steps`;
+        const ctaText = done
+          ? (isIncident ? 'Review Case' : 'Review Lab')
+          : maxStep > 0
+            ? 'Continue'
+            : (isIncident ? 'Open Case Study' : 'Launch Lab');
+
+        return `
+          <article class="module-card ${isIncident ? 'is-incident' : ''}">
+            <div class="card-top">
+              <div class="card-icon ${m.accent}">
+                <i data-lucide="${m.icon}" style="width:20px;height:20px;"></i>
+              </div>
+              <div class="card-meta-right">
+                <span class="module-num">${isIncident ? `CASE ${m.number} · ${m.year}` : `MODULE ${m.number}`}</span>
+                ${isIncident
+                  ? `<span class="incident-impact-tag">${m.impact}</span>`
+                  : `<span class="cia-tag">${m.cia}</span>`}
+              </div>
+            </div>
+
+            <div class="card-category">${isIncident ? `${m.attribution} · Incident + Response` : `${m.category} · ${m.difficulty}`}</div>
+            <h3 class="card-title">${m.title}</h3>
+            <p class="card-summary">${m.summary}</p>
+
+            <div class="topic-row">
+              ${m.topics.map((t) => `<span class="topic-chip">${t}</span>`).join('')}
+            </div>
+
+            <div class="card-footer">
+              <div class="card-progress">
+                <span class="card-progress-text ${done ? 'done' : ''}">${statusLabel}</span>
+                <div class="mini-track">
+                  <div class="mini-fill ${done ? 'done' : ''}" style="width:${pct}%;"></div>
+                </div>
+              </div>
+              <a href="${m.path}" class="launch-link" aria-label="${ctaText}: ${m.title}">
+                <span>${ctaText}</span>
+                <i data-lucide="arrow-right" style="width:14px;height:14px;"></i>
+              </a>
+            </div>
+          </article>
+        `;
       }
 
       function renderGrid() {
@@ -772,60 +921,34 @@
           const catOk = activeCategory === 'All' || m.category === activeCategory;
           if (!catOk) return false;
           if (!q) return true;
-          const haystack = [m.title, m.category, m.cia, m.summary, ...(m.topics || [])].join(' ').toLowerCase();
+          const haystack = [m.title, m.category, m.cia, m.year, m.impact, m.attribution, m.summary, ...(m.topics || [])]
+            .filter(Boolean)
+            .join(' ')
+            .toLowerCase();
           return haystack.includes(q);
         });
 
         if (filtered.length === 0) {
-          gridEl.innerHTML = `<div class="empty-state">No modules match "<strong>${escapeHtml(searchQuery)}</strong>". Try clearing the filter or searching for DDoS, SQL, XSS, Phishing, MitM, or Ransomware.</div>`;
+          sectionsEl.innerHTML = `<div class="empty-state">No modules match "<strong>${escapeHtml(searchQuery)}</strong>". Try clearing the filter or searching for DDoS, SQL, XSS, Phishing, MitM, Ransomware, or NotPetya.</div>`;
           return;
         }
 
-        gridEl.innerHTML = filtered.map((m) => {
-          const p = progress[m.id];
-          const maxStep = p ? Math.min(m.steps, (p.maxSlide || 0) + 1) : 0;
-          const done = Boolean(p && p.completed);
-          const pct = done ? 100 : Math.round((maxStep / m.steps) * 100);
-          const statusLabel = done
-            ? `Quiz Passed (${p.quizBest}/${p.quizTotal})`
-            : maxStep > 0
-              ? `Explored ${maxStep} / ${m.steps} steps`
-              : `${m.steps} interactive steps`;
-          const ctaText = done ? 'Review Lab' : maxStep > 0 ? 'Continue' : 'Launch Lab';
-
+        sectionsEl.innerHTML = SECTION_META.map((sec) => {
+          const items = filtered.filter((m) => (m.section || 'fundamentals') === sec.key);
+          if (items.length === 0) return '';
           return `
-            <article class="module-card">
-              <div class="card-top">
-                <div class="card-icon ${m.accent}">
-                  <i data-lucide="${m.icon}" style="width:20px;height:20px;"></i>
+            <section class="catalog-section" id="section-${sec.key}" aria-labelledby="heading-${sec.key}">
+              <div class="section-head">
+                <div>
+                  <h2 id="heading-${sec.key}">${sec.title}</h2>
+                  <p>${sec.subtitle}</p>
                 </div>
-                <div class="card-meta-right">
-                  <span class="module-num">MODULE ${m.number}</span>
-                  <span class="cia-tag">${m.cia}</span>
-                </div>
+                <span class="section-count">${items.length} ${items.length === 1 ? 'Module' : 'Modules'}</span>
               </div>
-
-              <div class="card-category">${m.category} · ${m.difficulty}</div>
-              <h2 class="card-title">${m.title}</h2>
-              <p class="card-summary">${m.summary}</p>
-
-              <div class="topic-row">
-                ${m.topics.map((t) => `<span class="topic-chip">${t}</span>`).join('')}
+              <div class="module-grid">
+                ${items.map((m) => renderCard(m, progress)).join('')}
               </div>
-
-              <div class="card-footer">
-                <div class="card-progress">
-                  <span class="card-progress-text ${done ? 'done' : ''}">${statusLabel}</span>
-                  <div class="mini-track">
-                    <div class="mini-fill ${done ? 'done' : ''}" style="width:${pct}%;"></div>
-                  </div>
-                </div>
-                <a href="${m.path}" class="launch-link" aria-label="${ctaText}: ${m.title}">
-                  <span>${ctaText}</span>
-                  <i data-lucide="arrow-right" style="width:14px;height:14px;"></i>
-                </a>
-              </div>
-            </article>
+            </section>
           `;
         }).join('');
 
@@ -856,6 +979,7 @@
       });
 
       window.addEventListener('DOMContentLoaded', () => {
+        updateStats();
         updateHeaderProgress();
         renderGrid();
         if (window.lucide) window.lucide.createIcons();

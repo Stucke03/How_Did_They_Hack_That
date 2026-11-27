@@ -2,13 +2,15 @@
 
 An interactive, browser-based cybersecurity learning suite that breaks down how common cyberattacks and exploits work under the hood—and how layered defenses stop them.
 
-Every module follows a consistent **7-stage interactive slide-deck format** pairing a live HTML5 Canvas simulation, real-time synthetic telemetry, hands-on lab controls, a dynamic technical log inspector, and a Knowledge Check quiz.
+Every module follows a consistent **interactive slide-deck format** pairing a live HTML5 Canvas simulation, real-time synthetic telemetry, hands-on lab controls (with a **Pause / Resume** toggle for distraction-free reading), a dynamic technical log inspector, and a Knowledge Check quiz.
 
 ---
 
 ## Learning Modules
 
-Open [`index.html`](./index.html) to launch the **Navigation Hub**, filter by attack surface, track your progress, and swap seamlessly between modules (you can also switch directly between modules using the top-left **Modules** switcher inside any lab).
+Open [`index.html`](./index.html) to launch the **Navigation Hub**, filter by category, track your progress, and swap seamlessly between modules (you can also switch directly between modules using the top-left **Modules** switcher inside any lab).
+
+### Attack Anatomy Fundamentals
 
 | # | Module | Category | CIA Triad Target | Key Concepts Covered | File |
 |---|---|---|---|---|---|
@@ -19,25 +21,33 @@ Open [`index.html`](./index.html) to launch the **Navigation Hub**, filter by at
 | 05 | **Man-in-the-Middle (MitM)** | Network | Confidentiality · Integrity | LAN discovery, ARP cache poisoning, SSL stripping, tampering, TLS 1.3, HSTS & VPNs | [`modules/mitm_anatomy.html`](./modules/mitm_anatomy.html) |
 | 06 | **Ransomware Attack Lifecycle** | Human & Endpoint | Availability · Confidentiality | Initial foothold, shadow-copy wipe, lateral SMB spread, double extortion, EDR & 3-2-1 immutable backups | [`modules/ransomware_anatomy.html`](./modules/ransomware_anatomy.html) |
 
+### Real-World Cyber Attacks (Case Studies)
+
+Historical incident breakdowns that trace both **how attackers executed the intrusion** and **how defenders actually responded** in the field, followed by post-incident architectural hardening.
+
+| Case | Incident | Year | Impact | Key Concepts &amp; Response Covered | File |
+|---|---|---|---|---|---|
+| RW-01 | **2017 NotPetya Incident** | 2017 | $10B+ Global Damage | M.E.Doc supply-chain backdoor, EternalBlue + Mimikatz worm, fake-ransomware MBR wiper, physical WAN severance, Ghana offline DC recovery, `perfc` vaccine & Posteo takedown | [`incidents/notpetya_2017.html`](./incidents/notpetya_2017.html) |
+
 ---
 
-## Consistent 7-Stage Module Flow
+## Consistent Multi-Stage Module Flow
 
-Each module walks the learner through the full lifecycle of an attack using the same interactive layout:
+Each fundamental module walks through 7 stages (`Baseline → Recon → Positioning/Weaponization → Delivery → Active Exploit → Impact → Defense in Depth`), while real-world case studies add a dedicated **Incident Response** stage:
 
-1. **Step 1 — Normal Baseline Operations**: Understand healthy traffic, queries, or workflows before anything goes wrong.
-2. **Step 2 — Reconnaissance & Probing**: Observe how attackers map targets, test inputs, or set up infrastructure.
-3. **Step 3 — Weaponization / Positioning**: See how payloads, botnets, lookalike proxies, or poisoned caches are staged.
-4. **Step 4 — Delivery & Trigger**: Watch the exploit reach the target or trigger across systems.
-5. **Step 5 — Active Exploitation**: Experiment with interactive sliders and toggles while live telemetry reacts in real time.
-6. **Step 6 — Impact & Compromise**: Inspect concrete operational, confidentiality, integrity, or availability consequences.
-7. **Step 7 — Defense in Depth (Mitigation)**: Toggle real-world security controls on and off to verify how layered defenses stop the attack, then take the **Knowledge Check Quiz**.
+1. **Baseline & Context**: Understand healthy operations and trust boundaries before compromise.
+2. **Reconnaissance / Supply-Chain Setup**: Observe how attackers map targets or infiltrate trusted infrastructure.
+3. **Weaponization & Trigger**: See how payloads, botnets, lookalike proxies, or malicious updates are staged and launched.
+4. **Propagation & Active Exploitation**: Experiment with interactive controls while live telemetry reacts in real time.
+5. **Impact & Fallout**: Inspect concrete operational, confidentiality, integrity, or availability consequences.
+6. **Real-World Incident Response** *(Case Studies)*: Explore how defenders actually contained the breach and recovered under crisis conditions.
+7. **Defense in Depth & Knowledge Check**: Toggle modern security controls on and off to verify impact, then complete the interactive quiz.
 
 ### Built-In Lab Features
-- **Live Canvas Visualization**: 60 fps animated network, query, browser DOM, routing, and enterprise topologies.
-- **Interactive Lab Controls**: Per-slide sliders, payload selectors, attack triggers, and defense toggles.
-- **Technical Inspector**: Live synthetic logs (packet captures, raw SQL queries, DOM trees, SMTP headers, ARP tables, and EDR telemetry).
-- **Navigation & Progress Tracking**: Top-bar **Modules** hub button, one-click **Swap Module** dropdown, keyboard `←` / `→` slide navigation, and automatic `localStorage` progress & quiz score tracking.
+- **Live Canvas Visualization + Pause/Resume**: 60 fps animated network, query, browser DOM, routing, and enterprise topologies, with a **Pause** button that halts traffic animation and locks lab settings until resumed.
+- **Interactive Lab Controls**: Per-slide sliders, payload selectors, attack triggers, incident-response toggles, and defense controls.
+- **Technical Inspector**: Live synthetic logs (packet captures, raw SQL queries, DOM trees, SMTP headers, ARP tables, EDR telemetry, and forensic timelines).
+- **Navigation & Progress Tracking**: Top-bar **Modules** hub button, grouped **Swap Module** dropdown, keyboard `←` / `→` slide navigation, and automatic `localStorage` progress & quiz score tracking.
 
 ---
 
@@ -59,23 +69,25 @@ No build step or package installation is required—all modules are static HTML/
 
 ```text
 How_Did_They_Hack_That/
-├── index.html                                         # Main Navigation Hub & module catalog UI
+├── index.html                                         # Main Navigation Hub (Fundamentals + Real-World Attacks)
 ├── ddos_anatomy_interactive_educational_slide_deck.html  # Module 01: DDoS Anatomy
 ├── assets/
-│   └── modules.js                                     # Shared module registry, progress storage & nav switcher
+│   └── modules.js                                     # Shared module registry, progress storage, switcher & pause controller
 ├── modules/
 │   ├── sqli_anatomy.html                              # Module 02: SQL Injection Anatomy
 │   ├── xss_anatomy.html                               # Module 03: Cross-Site Scripting (XSS) Anatomy
 │   ├── phishing_anatomy.html                          # Module 04: Phishing & Credential Harvesting Anatomy
 │   ├── mitm_anatomy.html                              # Module 05: Man-in-the-Middle (MitM) Anatomy
 │   └── ransomware_anatomy.html                        # Module 06: Ransomware Attack Lifecycle Anatomy
+├── incidents/
+│   └── notpetya_2017.html                             # Case RW-01: 2017 NotPetya Incident & Response
 └── README.md
 ```
 
-### Adding a New Module
-1. Create a new 7-step interactive deck in `modules/<attack>_anatomy.html` following the existing layout and include `<script src="../assets/modules.js"></script>`.
-2. Call `window.initModuleNav('<id>', '../')` on load and hook `HDHTProgress.recordSlide(...)` and `HDHTProgress.recordQuiz(...)`.
-3. Register the module entry in `MODULES` inside [`assets/modules.js`](./assets/modules.js)—it will automatically appear on the Navigation Hub and in every module's Swap Module dropdown.
+### Adding a New Module or Real-World Case Study
+1. Create a new deck in `modules/<attack>_anatomy.html` (with `section: 'fundamentals'`) or `incidents/<incident>_<year>.html` (with `section: 'incidents'`), and include `<script src="../assets/modules.js"></script>`.
+2. Call `window.initModuleNav('<id>', '../')` and `window.initSimPauseController(...)` on load, and hook `HDHTProgress.recordSlide(...)` and `HDHTProgress.recordQuiz(...)`.
+3. Register the entry in `MODULES` inside [`assets/modules.js`](./assets/modules.js)—it will automatically appear in the right section on the Navigation Hub and in every module's grouped Swap Module dropdown.
 
 ---
 
