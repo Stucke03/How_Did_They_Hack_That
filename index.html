@@ -4,44 +4,26 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>How Did They Hack That? — Interactive Cybersecurity Attack &amp; Defense Labs</title>
-  <meta name="description" content="Explore interactive 7-stage cybersecurity learning modules covering DDoS, SQL Injection, XSS, Phishing, Man-in-the-Middle, and Ransomware with live simulations and defense labs." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <meta name="description" content="Explore interactive cybersecurity learning modules covering foundational attack mechanics and high-profile real-world incidents with live simulations and defense labs." />
+  <link rel="stylesheet" href="assets/theme.css" />
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <style>
-    :root {
-      --bg-base: #070b14;
-      --bg-elevated: #0d1424;
-      --bg-surface: #121c30;
-      --bg-surface-hover: #17233b;
-      --border-subtle: rgba(148, 163, 184, 0.14);
-      --border-strong: rgba(148, 163, 184, 0.26);
-      --text-primary: #f1f5f9;
-      --text-secondary: #94a3b8;
-      --text-muted: #64748b;
-      --accent-sky: #38bdf8;
-      --accent-amber: #f59e0b;
-      --accent-rose: #fb7185;
-      --accent-emerald: #34d399;
-      --radius-sm: 8px;
-      --radius-md: 12px;
-      --radius-lg: 16px;
-      --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    }
-
     *, *::before, *::after { box-sizing: border-box; }
+
+    /* Small helpers for shared JS-injected header buttons (index.html doesn't load Tailwind) */
+    .hidden { display: none !important; }
+    @media (min-width: 640px) { .sm\:inline { display: inline !important; } }
+    @media (min-width: 768px) { .md\:inline { display: inline !important; } }
+    .opacity-75 { opacity: 0.75; }
 
     html, body {
       margin: 0;
       padding: 0;
-      min-height: 100%;
-      background-color: var(--bg-base);
-      background-image:
-        radial-gradient(ellipse 80% 50% at 50% -12%, rgba(56, 189, 248, 0.09), transparent 65%),
-        radial-gradient(ellipse 50% 40% at 90% 10%, rgba(245, 158, 11, 0.05), transparent 60%);
-      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--bg-page);
+      color: var(--ink-primary);
       font-family: var(--font-sans);
       line-height: 1.5;
       -webkit-font-smoothing: antialiased;
@@ -56,7 +38,26 @@
       padding: 0 20px;
     }
 
-    /* Header */
+    :root[data-layout="editorial"] .container {
+      max-width: 1060px;
+      padding: 0 24px;
+    }
+
+    /* ========================================================================
+       CLASSIC ("CYBER LAB") BACKGROUND & HEADER (DARK + LIGHT)
+       ======================================================================== */
+    :root[data-layout="classic"][data-theme="dark"] body {
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -12%, rgba(56, 189, 248, 0.09), transparent 65%),
+        radial-gradient(ellipse 50% 40% at 90% 10%, rgba(245, 158, 11, 0.05), transparent 60%);
+    }
+
+    :root[data-layout="classic"][data-theme="light"] body {
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -12%, rgba(2, 132, 199, 0.09), transparent 65%),
+        radial-gradient(ellipse 50% 40% at 90% 10%, rgba(245, 158, 11, 0.06), transparent 60%);
+    }
+
     .site-header {
       position: sticky;
       top: 0;
@@ -66,101 +67,199 @@
       border-bottom: 1px solid var(--border-subtle);
     }
 
+    :root[data-layout="classic"][data-theme="light"] .site-header {
+      background: rgba(255, 255, 255, 0.90);
+      border-bottom-color: var(--border-hairline);
+    }
+
+    :root[data-layout="editorial"] .site-header {
+      background: var(--bg-surface);
+      backdrop-filter: none;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
     .header-inner {
       height: 62px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 14px;
+    }
+
+    :root[data-layout="editorial"] .header-inner {
+      height: 58px;
     }
 
     .brand {
-      display: flex;
+      display: inline-flex;
       align-items: center;
       gap: 10px;
       font-weight: 600;
       font-size: 15px;
       letter-spacing: -0.01em;
+      color: var(--ink-primary);
     }
 
     .brand-icon {
       width: 34px;
       height: 34px;
       border-radius: 9px;
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid rgba(56, 189, 248, 0.28);
+      background: var(--sem-info-bg);
+      border: 1px solid var(--sem-info-border);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      color: var(--accent-sky);
+      color: var(--sem-info);
       flex-shrink: 0;
+    }
+
+    .brand-sub {
+      display: none;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      font-weight: 400;
+    }
+
+    :root[data-layout="editorial"] .brand {
+      align-items: baseline;
+    }
+
+    :root[data-layout="editorial"] .brand-icon {
+      display: none;
+    }
+
+    :root[data-layout="editorial"] .brand-title {
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+    }
+
+    :root[data-layout="editorial"] .brand-sub {
+      display: inline;
     }
 
     .header-actions {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
 
     .progress-pill {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       padding: 6px 12px;
       border-radius: 999px;
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-subtle);
+      background: var(--bg-recessed);
+      border: 1px solid var(--border-hairline);
       font-family: var(--font-mono);
       font-size: 12px;
-      color: var(--text-secondary);
+      color: var(--ink-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-pill svg {
+      color: var(--sem-ok);
     }
 
     .progress-pill strong {
-      color: var(--accent-emerald);
+      color: var(--sem-ok);
       font-weight: 600;
+    }
+
+    :root[data-layout="editorial"] .progress-pill {
+      background: transparent;
+      border-color: transparent;
+      padding: 4px 6px;
+      color: var(--ink-muted);
+    }
+
+    :root[data-layout="editorial"] .progress-pill svg {
+      display: none;
+    }
+
+    :root[data-layout="editorial"] .progress-pill strong {
+      color: var(--ink-primary);
     }
 
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 7px;
-      padding: 8px 14px;
-      border-radius: var(--radius-sm);
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 8px;
       font-family: var(--font-sans);
       font-size: 13px;
       font-weight: 500;
       cursor: pointer;
       border: 1px solid transparent;
-      transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease, color 0.16s ease;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease, color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    :root[data-layout="editorial"] .btn {
+      border-radius: 6px;
+      font-size: 12.5px;
+      padding: 6px 11px;
     }
 
     .btn-primary {
-      background: var(--accent-sky);
-      color: #06101f;
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-text);
       font-weight: 600;
     }
 
     .btn-primary:hover {
-      background: #7dd3fc;
+      background: var(--btn-primary-hover);
       transform: translateY(-1px);
     }
 
+    :root[data-layout="editorial"] .btn-primary-header {
+      display: none;
+    }
+
     .btn-ghost {
-      background: var(--bg-elevated);
-      border-color: var(--border-subtle);
-      color: var(--text-secondary);
+      background: var(--bg-recessed);
+      border-color: var(--border-hairline);
+      color: var(--ink-secondary);
+    }
+
+    :root[data-layout="classic"][data-theme="light"] .btn-ghost,
+    :root[data-layout="editorial"] .btn-ghost {
+      background: var(--bg-surface);
+      color: var(--ink-primary);
     }
 
     .btn-ghost:hover {
-      background: var(--bg-surface);
+      background: var(--bg-hover);
       border-color: var(--border-strong);
-      color: var(--text-primary);
+      color: var(--ink-primary);
     }
 
-    /* Hero */
-    .hero {
-      padding: 46px 0 28px;
+    /* ========================================================================
+       HERO (CLASSIC) vs EDITORIAL INTRO (FIELD GUIDE)
+       ======================================================================== */
+    .hero-classic {
+      padding: 44px 0 26px;
+    }
+
+    :root[data-layout="editorial"] .hero-classic {
+      display: none;
+    }
+
+    .hero-editorial {
+      display: none;
+      padding: 50px 0 28px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    :root[data-layout="editorial"] .hero-editorial {
+      display: block;
     }
 
     .hero-grid {
@@ -180,24 +279,24 @@
       font-size: 12px;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: var(--accent-sky);
+      color: var(--sem-info);
       margin: 0 0 10px;
     }
 
-    .hero h1 {
+    .hero-classic h1 {
       margin: 0 0 12px;
       font-size: clamp(28px, 4vw, 42px);
       font-weight: 700;
       letter-spacing: -0.03em;
       line-height: 1.12;
-      color: #f8fafc;
+      color: var(--ink-primary);
     }
 
-    .hero p {
+    .hero-classic p {
       margin: 0;
       font-size: 16px;
       line-height: 1.65;
-      color: var(--text-secondary);
+      color: var(--ink-muted);
     }
 
     .hero-stats {
@@ -205,9 +304,15 @@
       align-items: center;
       gap: 22px;
       padding: 14px 18px;
-      border-radius: var(--radius-md);
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      box-shadow: var(--shadow-subtle);
+    }
+
+    :root[data-layout="classic"][data-theme="dark"] .hero-stats {
+      background: #0d1424;
+      box-shadow: none;
     }
 
     .stat-item {
@@ -220,30 +325,74 @@
       font-family: var(--font-mono);
       font-size: 20px;
       font-weight: 600;
-      color: var(--text-primary);
+      color: var(--ink-primary);
+      font-variant-numeric: tabular-nums;
     }
 
     .stat-label {
       font-size: 11px;
       text-transform: uppercase;
       letter-spacing: 0.06em;
-      color: var(--text-muted);
+      color: var(--ink-faint);
     }
 
     .stat-divider {
       width: 1px;
       height: 30px;
-      background: var(--border-subtle);
+      background: var(--border-hairline);
     }
 
-    /* Filter Toolbar */
+    /* Editorial Intro Typography */
+    .hero-editorial h1 {
+      margin: 0 0 14px;
+      font-family: var(--font-serif);
+      font-weight: 600;
+      font-size: clamp(32px, 4.4vw, 46px);
+      line-height: 1.1;
+      letter-spacing: -0.025em;
+      color: var(--ink-primary);
+      max-width: 720px;
+    }
+
+    .hero-editorial .intro-lead {
+      margin: 0;
+      font-size: 16px;
+      line-height: 1.65;
+      color: var(--ink-secondary);
+      max-width: 650px;
+    }
+
+    .intro-meta {
+      margin-top: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 18px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .intro-meta a {
+      color: var(--accent-editorial);
+      font-weight: 500;
+      border-bottom: 1px solid transparent;
+    }
+
+    .intro-meta a:hover {
+      border-bottom-color: var(--accent-editorial);
+    }
+
+    /* ========================================================================
+       FILTER TOOLBAR & SEARCH
+       ======================================================================== */
     .toolbar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 14px;
-      padding: 18px 0 22px;
+      padding: 18px 0 24px;
     }
 
     .filter-group {
@@ -253,64 +402,151 @@
       gap: 8px;
     }
 
+    :root[data-layout="editorial"] .filter-group {
+      gap: 4px;
+    }
+
     .filter-tab {
       padding: 7px 14px;
       border-radius: 999px;
       font-family: var(--font-sans);
       font-size: 13px;
       font-weight: 500;
-      background: var(--bg-elevated);
-      color: var(--text-secondary);
-      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--ink-muted);
+      border: 1px solid var(--border-hairline);
       cursor: pointer;
-      transition: all 0.16s ease;
+      transition: all 0.15s ease;
+    }
+
+    :root[data-layout="classic"][data-theme="dark"] .filter-tab {
+      background: #0d1424;
     }
 
     .filter-tab:hover {
-      color: var(--text-primary);
+      color: var(--ink-primary);
       border-color: var(--border-strong);
     }
 
     .filter-tab[aria-pressed="true"] {
-      background: rgba(56, 189, 248, 0.14);
-      color: #bae6fd;
-      border-color: rgba(56, 189, 248, 0.35);
+      background: var(--sem-info-bg);
+      color: var(--sem-info);
+      border-color: var(--sem-info-border);
+      font-weight: 600;
+    }
+
+    :root[data-layout="editorial"] .filter-tab {
+      padding: 6px 12px;
+      border-radius: 5px;
+      border-color: transparent;
+      background: transparent;
+      color: var(--ink-muted);
+      font-weight: 500;
+    }
+
+    :root[data-layout="editorial"] .filter-tab:hover {
+      color: var(--ink-primary);
+      background: var(--bg-recessed);
+    }
+
+    :root[data-layout="editorial"] .filter-tab[aria-pressed="true"] {
+      color: var(--ink-primary);
+      background: var(--bg-surface);
+      border-color: var(--border-strong);
+      font-weight: 600;
     }
 
     .search-wrap {
       position: relative;
       min-width: 240px;
-      flex: 0 1 300px;
+      flex: 0 1 290px;
     }
 
     .search-wrap svg {
       position: absolute;
-      left: 12px;
+      left: 11px;
       top: 50%;
       transform: translateY(-50%);
       width: 15px;
       height: 15px;
-      color: var(--text-muted);
+      color: var(--ink-faint);
       pointer-events: none;
     }
 
     .search-input {
       width: 100%;
-      padding: 8px 12px 8px 36px;
-      border-radius: var(--radius-sm);
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-primary);
+      padding: 8px 12px 8px 34px;
+      border-radius: 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      color: var(--ink-primary);
       font-family: var(--font-sans);
       font-size: 13px;
       outline: none;
-      transition: border-color 0.16s ease;
+      transition: border-color 0.15s ease;
     }
 
-    .search-input::placeholder { color: var(--text-muted); }
-    .search-input:focus { border-color: rgba(56, 189, 248, 0.45); }
+    :root[data-layout="classic"][data-theme="dark"] .search-input {
+      background: #0d1424;
+    }
 
-    /* Module Cards Grid */
+    :root[data-layout="editorial"] .search-input {
+      border-radius: 6px;
+      padding: 7px 10px 7px 32px;
+    }
+
+    .search-input::placeholder { color: var(--ink-faint); }
+    .search-input:focus { border-color: var(--sem-info); }
+    :root[data-layout="editorial"] .search-input:focus { border-color: var(--ink-primary); }
+
+    /* ========================================================================
+       CLASSIC ("CYBER LAB") 3-COLUMN CARD GRID (DARK & LIGHT)
+       ======================================================================== */
+    .catalog-section {
+      margin-bottom: 40px;
+    }
+
+    .catalog-section:last-of-type {
+      margin-bottom: 0;
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .section-head h2 {
+      margin: 0 0 4px;
+      font-size: 20px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      color: var(--ink-primary);
+    }
+
+    .section-head p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--ink-muted);
+    }
+
+    .section-count {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+    }
+
     .module-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -323,7 +559,7 @@
 
     @media (max-width: 640px) {
       .module-grid { grid-template-columns: 1fr; }
-      .hero { padding: 30px 0 20px; }
+      .hero-classic { padding: 28px 0 18px; }
       .progress-pill span.hide-sm { display: none; }
     }
 
@@ -331,16 +567,26 @@
       position: relative;
       display: flex;
       flex-direction: column;
-      background: linear-gradient(180deg, rgba(18, 28, 48, 0.85) 0%, rgba(13, 20, 36, 0.95) 100%);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-lg);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 16px;
       padding: 22px;
+      box-shadow: var(--shadow-subtle);
       transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    :root[data-layout="classic"][data-theme="dark"] .module-card {
+      background: linear-gradient(180deg, rgba(18, 28, 48, 0.88) 0%, rgba(13, 20, 36, 0.96) 100%);
+      box-shadow: none;
     }
 
     .module-card:hover {
       transform: translateY(-3px);
       border-color: var(--border-strong);
+      box-shadow: 0 18px 34px -14px rgba(15, 23, 42, 0.24);
+    }
+
+    :root[data-layout="classic"][data-theme="dark"] .module-card:hover {
       box-shadow: 0 18px 36px -14px rgba(0, 0, 0, 0.6);
     }
 
@@ -363,10 +609,10 @@
       border: 1px solid transparent;
     }
 
-    .card-icon.sky { background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.25); color: var(--accent-sky); }
-    .card-icon.amber { background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.25); color: var(--accent-amber); }
-    .card-icon.rose { background: rgba(251, 113, 133, 0.12); border-color: rgba(251, 113, 133, 0.25); color: var(--accent-rose); }
-    .card-icon.emerald { background: rgba(52, 211, 153, 0.12); border-color: rgba(52, 211, 153, 0.25); color: var(--accent-emerald); }
+    .card-icon.sky { background: var(--sem-info-bg); border-color: var(--sem-info-border); color: var(--sem-info); }
+    .card-icon.amber { background: var(--sem-warn-bg); border-color: var(--sem-warn-border); color: var(--sem-warn); }
+    .card-icon.rose { background: var(--sem-danger-bg); border-color: var(--sem-danger-border); color: var(--sem-danger); }
+    .card-icon.emerald { background: var(--sem-ok-bg); border-color: var(--sem-ok-border); color: var(--sem-ok); }
 
     .card-meta-right {
       display: flex;
@@ -378,17 +624,28 @@
     .module-num {
       font-family: var(--font-mono);
       font-size: 11px;
-      color: var(--text-muted);
+      color: var(--ink-faint);
     }
 
     .cia-tag {
       font-family: var(--font-mono);
       font-size: 11px;
-      color: var(--text-secondary);
+      color: var(--ink-secondary);
       padding: 2px 8px;
       border-radius: 6px;
-      background: rgba(15, 23, 42, 0.9);
-      border: 1px solid var(--border-subtle);
+      background: var(--bg-recessed);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .incident-impact-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--sem-danger);
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--sem-danger-bg);
+      border: 1px solid var(--sem-danger-border);
+      font-weight: 500;
     }
 
     .card-category {
@@ -396,7 +653,7 @@
       font-size: 11px;
       text-transform: uppercase;
       letter-spacing: 0.06em;
-      color: var(--text-muted);
+      color: var(--ink-faint);
       margin-bottom: 4px;
     }
 
@@ -405,14 +662,14 @@
       font-size: 18px;
       font-weight: 600;
       letter-spacing: -0.015em;
-      color: #f8fafc;
+      color: var(--ink-primary);
     }
 
     .card-summary {
       margin: 0 0 16px;
       font-size: 13.5px;
       line-height: 1.6;
-      color: var(--text-secondary);
+      color: var(--ink-muted);
       flex: 1;
     }
 
@@ -426,8 +683,8 @@
     .topic-chip {
       font-family: var(--font-mono);
       font-size: 11px;
-      color: #cbd5e1;
-      background: rgba(7, 11, 20, 0.72);
+      color: var(--ink-secondary);
+      background: var(--bg-recessed);
       border: 1px solid var(--border-subtle);
       padding: 3px 8px;
       border-radius: 6px;
@@ -452,18 +709,18 @@
     .card-progress-text {
       font-family: var(--font-mono);
       font-size: 11px;
-      color: var(--text-secondary);
+      color: var(--ink-muted);
     }
 
     .card-progress-text.done {
-      color: var(--accent-emerald);
-      font-weight: 500;
+      color: var(--sem-ok);
+      font-weight: 600;
     }
 
     .mini-track {
       height: 4px;
       width: 100%;
-      background: rgba(148, 163, 184, 0.14);
+      background: var(--border-subtle);
       border-radius: 999px;
       overflow: hidden;
     }
@@ -471,118 +728,340 @@
     .mini-fill {
       height: 100%;
       border-radius: 999px;
-      background: var(--accent-sky);
+      background: var(--sem-info);
       transition: width 0.25s ease;
     }
 
-    .mini-fill.done { background: var(--accent-emerald); }
+    .mini-fill.done { background: var(--sem-ok); }
 
     .launch-link {
       display: inline-flex;
       align-items: center;
       gap: 6px;
       padding: 8px 13px;
-      border-radius: var(--radius-sm);
+      border-radius: 8px;
       font-size: 13px;
       font-weight: 600;
-      background: rgba(56, 189, 248, 0.12);
-      color: #bae6fd;
-      border: 1px solid rgba(56, 189, 248, 0.26);
-      transition: background-color 0.16s ease, color 0.16s ease;
+      background: var(--sem-info-bg);
+      color: var(--sem-info);
+      border: 1px solid var(--sem-info-border);
+      transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
     }
 
     .module-card:hover .launch-link {
-      background: var(--accent-sky);
-      color: #06101f;
-      border-color: var(--accent-sky);
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-text);
+      border-color: var(--btn-primary-bg);
+    }
+
+    .module-card.is-incident .launch-link {
+      background: var(--sem-danger-bg);
+      color: var(--sem-danger);
+      border-color: var(--sem-danger-border);
+    }
+
+    .module-card.is-incident:hover .launch-link {
+      background: var(--sem-danger);
+      color: #ffffff;
+      border-color: var(--sem-danger);
+    }
+
+    :root[data-layout="classic"][data-theme="dark"] .module-card.is-incident:hover .launch-link {
+      color: #090d16;
+    }
+
+    /* ========================================================================
+       EDITORIAL ("FIELD GUIDE") SYLLABUS & FORENSIC DOSSIERS (LIGHT & DARK)
+       ======================================================================== */
+    .part-section {
+      margin-bottom: 52px;
+    }
+
+    .part-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px 16px;
+      margin-bottom: 16px;
+    }
+
+    .part-kicker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent-editorial);
+      margin-right: 10px;
+    }
+
+    .part-head h2 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 23px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--ink-primary);
+      display: inline;
+    }
+
+    .part-desc {
+      margin: 6px 0 0;
+      font-size: 14px;
+      color: var(--ink-muted);
+      width: 100%;
+    }
+
+    .syllabus-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      border-top: 1px solid var(--border-strong);
+      border-left: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+    }
+
+    @media (max-width: 760px) {
+      .syllabus-grid { grid-template-columns: 1fr; }
+    }
+
+    .syllabus-item {
+      display: flex;
+      flex-direction: column;
+      padding: 22px 24px;
+      border-right: 1px solid var(--border-hairline);
+      border-bottom: 1px solid var(--border-hairline);
+      transition: background-color 0.14s ease;
+    }
+
+    .syllabus-item:hover {
+      background: var(--bg-subtle);
+    }
+
+    .syllabus-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .syllabus-num {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+
+    .syllabus-cat {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .syllabus-title {
+      margin: 0 0 8px;
+      font-family: var(--font-serif);
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--ink-primary);
+    }
+
+    .syllabus-summary {
+      margin: 0 0 14px;
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: var(--ink-secondary);
+      flex: 1;
+    }
+
+    .syllabus-topics {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      margin-bottom: 16px;
+    }
+
+    .syllabus-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 12.5px;
+    }
+
+    .status-text {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    .status-text.passed {
+      color: var(--sem-ok);
+      font-weight: 600;
+    }
+
+    .open-link {
+      font-weight: 600;
+      color: var(--ink-primary);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .syllabus-item:hover .open-link,
+    .dossier-row:hover .open-link {
+      color: var(--accent-editorial);
+    }
+
+    .dossier-list {
+      border-top: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      border-left: 1px solid var(--border-hairline);
+      border-right: 1px solid var(--border-hairline);
+    }
+
+    .dossier-row {
+      display: grid;
+      grid-template-columns: 108px minmax(0, 1fr) 210px;
+      gap: 18px 24px;
+      align-items: start;
+      padding: 22px 24px;
+      border-bottom: 1px solid var(--border-hairline);
+      transition: background-color 0.14s ease;
+    }
+
+    .dossier-row:hover {
+      background: var(--bg-subtle);
+    }
+
+    @media (max-width: 820px) {
+      .dossier-row {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+    }
+
+    .dossier-date {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .dossier-year {
+      font-family: var(--font-serif);
+      font-size: 26px;
+      font-weight: 600;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      color: var(--ink-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .dossier-code {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .dossier-type {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent-editorial);
+      margin-bottom: 4px;
+    }
+
+    .dossier-title {
+      margin: 0 0 6px;
+      font-family: var(--font-serif);
+      font-size: 21px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--ink-primary);
+    }
+
+    .dossier-summary {
+      margin: 0 0 10px;
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: var(--ink-secondary);
+    }
+
+    .dossier-topics {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    .dossier-aside {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      height: 100%;
+      text-align: right;
+    }
+
+    @media (max-width: 820px) {
+      .dossier-aside {
+        flex-direction: row;
+        align-items: center;
+        text-align: left;
+        padding-top: 10px;
+        border-top: 1px solid var(--border-subtle);
+      }
+    }
+
+    .dossier-impact {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--sem-danger);
+      background: var(--sem-danger-bg);
+      border: 1px solid var(--sem-danger-border);
+      padding: 3px 8px;
+      border-radius: 4px;
     }
 
     .empty-state {
       grid-column: 1 / -1;
       text-align: center;
-      padding: 48px 20px;
-      border-radius: var(--radius-lg);
-      background: var(--bg-elevated);
+      padding: 44px 20px;
+      border-radius: 14px;
+      background: var(--bg-surface);
       border: 1px dashed var(--border-strong);
-      color: var(--text-secondary);
+      color: var(--ink-muted);
       font-size: 14px;
     }
 
-    /* Section Headings */
-    .catalog-section {
-      margin-bottom: 40px;
-    }
-
-    .catalog-section:last-of-type {
-      margin-bottom: 0;
-    }
-
-    .section-head {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 18px;
-      padding-bottom: 12px;
-      border-bottom: 1px solid var(--border-subtle);
-    }
-
-    .section-head h2 {
-      margin: 0 0 4px;
-      font-size: 20px;
-      font-weight: 650;
-      letter-spacing: -0.02em;
-      color: #f8fafc;
-    }
-
-    .section-head p {
-      margin: 0;
-      font-size: 13.5px;
-      color: var(--text-secondary);
-    }
-
-    .section-count {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--text-muted);
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-subtle);
-    }
-
-    .incident-impact-tag {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: #fecdd3;
-      padding: 2px 8px;
+    :root[data-layout="editorial"] .empty-state {
       border-radius: 6px;
-      background: rgba(244, 63, 94, 0.14);
-      border: 1px solid rgba(244, 63, 94, 0.3);
     }
 
-    .module-card.is-incident .launch-link {
-      background: rgba(251, 113, 133, 0.14);
-      color: #fecdd3;
-      border-color: rgba(251, 113, 133, 0.32);
-    }
-
-    .module-card.is-incident:hover .launch-link {
-      background: var(--accent-rose);
-      color: #090d16;
-      border-color: var(--accent-rose);
-    }
-
-    /* How It Works Strip */
+    /* ========================================================================
+       METHODOLOGY STRIP (CLASSIC ONLY) & FOOTER
+       ======================================================================== */
     .methodology {
       margin-top: 44px;
       padding: 26px;
-      border-radius: var(--radius-lg);
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      box-shadow: var(--shadow-subtle);
+    }
+
+    :root[data-layout="classic"][data-theme="dark"] .methodology {
+      background: #0d1424;
+      box-shadow: none;
+    }
+
+    :root[data-layout="editorial"] .methodology {
+      display: none;
     }
 
     .methodology-head {
@@ -598,12 +1077,13 @@
       font-size: 16px;
       font-weight: 600;
       letter-spacing: -0.01em;
+      color: var(--ink-primary);
     }
 
     .methodology-head span {
       font-family: var(--font-mono);
       font-size: 11px;
-      color: var(--text-muted);
+      color: var(--ink-faint);
       text-transform: uppercase;
       letter-spacing: 0.06em;
     }
@@ -628,9 +1108,9 @@
       font-family: var(--font-mono);
       font-size: 12px;
       font-weight: 600;
-      color: var(--accent-sky);
-      background: rgba(56, 189, 248, 0.1);
-      border: 1px solid rgba(56, 189, 248, 0.22);
+      color: var(--sem-info);
+      background: var(--sem-info-bg);
+      border: 1px solid var(--sem-info-border);
       border-radius: 8px;
       padding: 5px 8px;
       flex-shrink: 0;
@@ -640,36 +1120,37 @@
       margin: 0 0 4px;
       font-size: 14px;
       font-weight: 600;
-      color: var(--text-primary);
+      color: var(--ink-primary);
     }
 
     .method-item p {
       margin: 0;
       font-size: 13px;
       line-height: 1.55;
-      color: var(--text-secondary);
+      color: var(--ink-muted);
     }
 
-    /* Footer */
     .site-footer {
-      margin-top: 40px;
-      padding: 22px 0 34px;
-      border-top: 1px solid var(--border-subtle);
+      margin-top: auto;
+      padding: 28px 0 36px;
+    }
+
+    .site-footer-inner {
+      padding-top: 22px;
+      border-top: 1px solid var(--border-hairline);
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      font-size: 12px;
-      color: var(--text-muted);
+      font-size: 12.5px;
+      color: var(--ink-muted);
     }
 
-    .site-footer a {
-      color: var(--text-secondary);
-      transition: color 0.15s ease;
+    @media (max-width: 640px) {
+      .brand-sub, .hide-xs { display: none !important; }
+      .hero-editorial { padding: 34px 0 22px; }
     }
-
-    .site-footer a:hover { color: var(--accent-sky); }
   </style>
 </head>
 <body>
@@ -680,28 +1161,36 @@
     <div class="container header-inner">
       <a href="index.html" class="brand">
         <span class="brand-icon"><i data-lucide="shield-check" style="width:18px;height:18px;"></i></span>
-        <span>How Did They Hack That?</span>
+        <span class="brand-title">How Did They Hack That?</span>
+        <span class="brand-sub">Field Guide</span>
       </a>
 
       <div class="header-actions">
         <div class="progress-pill" aria-live="polite">
-          <i data-lucide="award" style="width:14px;height:14px;color:var(--accent-emerald);"></i>
-          <span><strong id="completed-count">0 / 6</strong> <span class="hide-sm">Labs Passed</span></span>
+          <i data-lucide="award" style="width:14px;height:14px;"></i>
+          <span><strong id="completed-count">0 / 11</strong> <span class="hide-sm hide-xs">Labs Passed</span></span>
         </div>
+
         <button id="btn-reset-progress" type="button" class="btn btn-ghost" style="display:none;" title="Clear saved local progress">
           <i data-lucide="rotate-ccw" style="width:14px;height:14px;"></i>
-          <span>Reset</span>
+          <span class="hide-xs">Reset</span>
         </button>
-        <a id="btn-continue-next" href="ddos_anatomy_interactive_educational_slide_deck.html" class="btn btn-primary">
-          <span id="continue-label">Start Lab 01</span>
+
+        <div id="hub-layout-slot"></div>
+
+        <button id="btn-theme-toggle" type="button" class="btn btn-ghost" aria-label="Toggle color theme"></button>
+
+        <a id="btn-continue-next" href="ddos_anatomy_interactive_educational_slide_deck.html" class="btn btn-primary btn-primary-header">
+          <span id="continue-label">Start DDoS</span>
           <i data-lucide="arrow-right" style="width:14px;height:14px;"></i>
         </a>
       </div>
     </div>
   </header>
 
-  <main class="container">
-    <section class="hero">
+  <main class="container" style="flex: 1 0 auto;">
+    <!-- Classic ("Cyber Lab") Hero -->
+    <section class="hero-classic">
       <div class="hero-grid">
         <div class="hero-copy">
           <p class="hero-eyebrow">Interactive Cybersecurity Learning Suite</p>
@@ -714,20 +1203,34 @@
 
         <div class="hero-stats" aria-label="Curriculum overview">
           <div class="stat-item">
-            <span class="stat-value" id="stat-modules">7</span>
+            <span class="stat-value" id="stat-modules">11</span>
             <span class="stat-label">Modules</span>
           </div>
           <div class="stat-divider"></div>
           <div class="stat-item">
-            <span class="stat-value" id="stat-steps">50</span>
+            <span class="stat-value" id="stat-steps">82</span>
             <span class="stat-label">Interactive Steps</span>
           </div>
           <div class="stat-divider"></div>
           <div class="stat-item">
-            <span class="stat-value" id="stat-quizzes">21</span>
+            <span class="stat-value" id="stat-quizzes">33</span>
             <span class="stat-label">Quiz Checks</span>
           </div>
         </div>
+      </div>
+    </section>
+
+    <!-- Editorial ("Field Guide") Intro -->
+    <section class="hero-editorial">
+      <h1>How major attacks actually work—step by step.</h1>
+      <p class="intro-lead">
+        Interactive visual walkthroughs covering foundational attack mechanics and five landmark real-world breaches.
+        Every lab lets you inspect live synthetic traffic, pause animations while reading, toggle mitigations, and see how defenders responded.
+      </p>
+      <div class="intro-meta">
+        <span id="meta-counts">11 interactive modules · 82 steps</span>
+        <span>·</span>
+        <a id="btn-continue-editorial" href="ddos_anatomy_interactive_educational_slide_deck.html">Start with DDoS →</a>
       </div>
     </section>
 
@@ -779,12 +1282,14 @@
         </div>
       </div>
     </section>
-
-    <footer class="site-footer">
-      <span>Educational simulations only — all traffic, payloads, and telemetry are synthetic and run locally in your browser.</span>
-      <span>Use the in-lab <strong>Modules</strong> menu inside any deck to swap modules at any time.</span>
-    </footer>
   </main>
+
+  <footer class="container site-footer">
+    <div class="site-footer-inner">
+      <span>Educational simulations only — all traffic, payloads, and telemetry are synthetic and run locally in your browser.</span>
+      <span>Switch layouts or light/dark theme anytime from the top bar.</span>
+    </div>
+  </footer>
 
   <script>
     (function () {
@@ -796,7 +1301,10 @@
       const completedEl = document.getElementById('completed-count');
       const continueBtn = document.getElementById('btn-continue-next');
       const continueLabel = document.getElementById('continue-label');
+      const continueEditorial = document.getElementById('btn-continue-editorial');
       const resetBtn = document.getElementById('btn-reset-progress');
+      const themeBtn = document.getElementById('btn-theme-toggle');
+      const layoutSlot = document.getElementById('hub-layout-slot');
 
       const SECTION_META = [
         {
@@ -811,6 +1319,10 @@
         }
       ];
 
+      function currentLayout() {
+        return window.HDHTLayout ? window.HDHTLayout.get() : 'classic';
+      }
+
       function updateStats() {
         const totalModules = modules.length;
         const totalSteps = modules.reduce((sum, m) => sum + (m.steps || 7), 0);
@@ -818,11 +1330,18 @@
         const sm = document.getElementById('stat-modules');
         const ss = document.getElementById('stat-steps');
         const sq = document.getElementById('stat-quizzes');
+        const metaCounts = document.getElementById('meta-counts');
         const tabAll = document.getElementById('tab-all');
+
         if (sm) sm.textContent = String(totalModules);
         if (ss) ss.textContent = String(totalSteps);
         if (sq) sq.textContent = String(totalQuizzes);
-        if (tabAll) tabAll.textContent = `All Modules (${totalModules})`;
+        if (metaCounts) metaCounts.textContent = `${totalModules} interactive modules · ${totalSteps} steps`;
+        if (tabAll) {
+          tabAll.textContent = currentLayout() === 'editorial'
+            ? `All (${totalModules})`
+            : `All Modules (${totalModules})`;
+        }
       }
 
       function updateHeaderProgress() {
@@ -848,17 +1367,33 @@
         resetBtn.style.display = hasAnyProgress ? 'inline-flex' : 'none';
 
         if (nextModule) {
-          continueBtn.href = nextModule.path;
           const p = progress[nextModule.id];
-          continueLabel.textContent = passed === modules.length
+          const classicText = passed === modules.length
             ? 'Review Lab 01'
             : p && p.maxSlide > 0
               ? `Continue ${nextModule.shortTitle}`
               : `Start ${nextModule.shortTitle}`;
+          const editorialText = passed === modules.length
+            ? `Review ${modules[0].shortTitle} →`
+            : p && p.maxSlide > 0
+              ? `Continue ${nextModule.shortTitle} →`
+              : `Start with ${nextModule.shortTitle} →`;
+
+          if (continueBtn) continueBtn.href = nextModule.path;
+          if (continueLabel) continueLabel.textContent = classicText;
+          if (continueEditorial) {
+            continueEditorial.href = nextModule.path;
+            continueEditorial.textContent = editorialText;
+          }
         }
       }
 
-      function renderCard(m, progress) {
+      function escapeHtml(str) {
+        return str.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+      }
+
+      /* Classic ("Cyber Lab") Card Renderer */
+      function renderClassicCard(m, progress) {
         const p = progress[m.id];
         const maxStep = p ? Math.min(m.steps, (p.maxSlide || 0) + 1) : 0;
         const done = Boolean(p && p.completed);
@@ -913,7 +1448,91 @@
         `;
       }
 
-      function renderGrid() {
+      /* Editorial ("Field Guide") Renderers */
+      function formatEditorialStatus(m, progress) {
+        const p = progress[m.id];
+        const maxStep = p ? Math.min(m.steps, (p.maxSlide || 0) + 1) : 0;
+        const done = Boolean(p && p.completed);
+        if (done) return { text: `Quiz passed (${p.quizBest}/${p.quizTotal})`, passed: true };
+        if (maxStep > 0) return { text: `Step ${maxStep} of ${m.steps}`, passed: false };
+        return { text: `${m.steps} steps`, passed: false };
+      }
+
+      function renderEditorialFundamentals(items, progress) {
+        return `
+          <section class="part-section" id="section-fundamentals" aria-labelledby="heading-fundamentals">
+            <div class="part-head">
+              <div>
+                <span class="part-kicker">Part I</span>
+                <h2 id="heading-fundamentals">Attack Anatomy Fundamentals</h2>
+              </div>
+              <p class="part-desc">Core attack patterns broken down from baseline traffic through exploitation and defense in depth.</p>
+            </div>
+            <div class="syllabus-grid">
+              ${items.map((m) => {
+                const st = formatEditorialStatus(m, progress);
+                return `
+                  <a href="${m.path}" class="syllabus-item">
+                    <div class="syllabus-top">
+                      <span class="syllabus-num">${m.number}</span>
+                      <span class="syllabus-cat">${m.category} · ${m.cia}</span>
+                    </div>
+                    <h3 class="syllabus-title">${m.title}</h3>
+                    <p class="syllabus-summary">${m.summary}</p>
+                    <div class="syllabus-topics">${m.topics.join(' · ')}</div>
+                    <div class="syllabus-foot">
+                      <span class="status-text ${st.passed ? 'passed' : ''}">${st.text}</span>
+                      <span class="open-link">Open lab →</span>
+                    </div>
+                  </a>
+                `;
+              }).join('')}
+            </div>
+          </section>
+        `;
+      }
+
+      function renderEditorialIncidents(items, progress) {
+        return `
+          <section class="part-section" id="section-incidents" aria-labelledby="heading-incidents">
+            <div class="part-head">
+              <div>
+                <span class="part-kicker">Part II</span>
+                <h2 id="heading-incidents">Real-World Cyber Attacks</h2>
+              </div>
+              <p class="part-desc">Forensic case files of major historical breaches—covering both what attackers did and how defenders responded.</p>
+            </div>
+            <div class="dossier-list">
+              ${items.map((m) => {
+                const st = formatEditorialStatus(m, progress);
+                return `
+                  <a href="${m.path}" class="dossier-row">
+                    <div class="dossier-date">
+                      <span class="dossier-year">${m.year || ''}</span>
+                      <span class="dossier-code">${m.number}</span>
+                    </div>
+                    <div>
+                      <div class="dossier-type">${m.attribution || m.category}</div>
+                      <h3 class="dossier-title">${m.title}</h3>
+                      <p class="dossier-summary">${m.summary}</p>
+                      <div class="dossier-topics">${m.topics.join(' · ')}</div>
+                    </div>
+                    <div class="dossier-aside">
+                      <span class="dossier-impact">${m.impact || ''}</span>
+                      <div>
+                        <div class="status-text ${st.passed ? 'passed' : ''}" style="margin-bottom:4px;">${st.text}</div>
+                        <span class="open-link">Read case file →</span>
+                      </div>
+                    </div>
+                  </a>
+                `;
+              }).join('')}
+            </div>
+          </section>
+        `;
+      }
+
+      function renderCatalog() {
         const progress = window.HDHTProgress ? window.HDHTProgress.getAll() : {};
         const q = searchQuery.trim().toLowerCase();
 
@@ -929,59 +1548,78 @@
         });
 
         if (filtered.length === 0) {
-          sectionsEl.innerHTML = `<div class="empty-state">No modules match "<strong>${escapeHtml(searchQuery)}</strong>". Try clearing the filter or searching for DDoS, SQL, XSS, Phishing, MitM, Ransomware, or NotPetya.</div>`;
+          sectionsEl.innerHTML = `<div class="empty-state">No modules match "<strong>${escapeHtml(searchQuery)}</strong>". Try clearing the filter or searching for DDoS, SQL, Stuxnet, Equifax, NotPetya, Colonial, or MGM.</div>`;
           return;
         }
 
-        sectionsEl.innerHTML = SECTION_META.map((sec) => {
-          const items = filtered.filter((m) => (m.section || 'fundamentals') === sec.key);
-          if (items.length === 0) return '';
-          return `
-            <section class="catalog-section" id="section-${sec.key}" aria-labelledby="heading-${sec.key}">
-              <div class="section-head">
-                <div>
-                  <h2 id="heading-${sec.key}">${sec.title}</h2>
-                  <p>${sec.subtitle}</p>
+        if (currentLayout() === 'editorial') {
+          const fundamentals = filtered.filter((m) => (m.section || 'fundamentals') === 'fundamentals');
+          const incidents = filtered.filter((m) => m.section === 'incidents');
+          let html = '';
+          if (fundamentals.length > 0) html += renderEditorialFundamentals(fundamentals, progress);
+          if (incidents.length > 0) html += renderEditorialIncidents(incidents, progress);
+          sectionsEl.innerHTML = html;
+        } else {
+          sectionsEl.innerHTML = SECTION_META.map((sec) => {
+            const items = filtered.filter((m) => (m.section || 'fundamentals') === sec.key);
+            if (items.length === 0) return '';
+            return `
+              <section class="catalog-section" id="section-${sec.key}" aria-labelledby="heading-${sec.key}">
+                <div class="section-head">
+                  <div>
+                    <h2 id="heading-${sec.key}">${sec.title}</h2>
+                    <p>${sec.subtitle}</p>
+                  </div>
+                  <span class="section-count">${items.length} ${items.length === 1 ? 'Module' : 'Modules'}</span>
                 </div>
-                <span class="section-count">${items.length} ${items.length === 1 ? 'Module' : 'Modules'}</span>
-              </div>
-              <div class="module-grid">
-                ${items.map((m) => renderCard(m, progress)).join('')}
-              </div>
-            </section>
-          `;
-        }).join('');
+                <div class="module-grid">
+                  ${items.map((m) => renderClassicCard(m, progress)).join('')}
+                </div>
+              </section>
+            `;
+          }).join('');
+        }
 
         if (window.lucide) window.lucide.createIcons();
-      }
-
-      function escapeHtml(str) {
-        return str.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
       }
 
       document.querySelectorAll('.filter-tab').forEach((btn) => {
         btn.addEventListener('click', () => {
           activeCategory = btn.dataset.cat;
           document.querySelectorAll('.filter-tab').forEach((b) => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
-          renderGrid();
+          renderCatalog();
         });
       });
 
       document.getElementById('module-search').addEventListener('input', (e) => {
         searchQuery = e.target.value;
-        renderGrid();
+        renderCatalog();
       });
 
       resetBtn.addEventListener('click', () => {
         if (window.HDHTProgress) window.HDHTProgress.resetAll();
         updateHeaderProgress();
-        renderGrid();
+        renderCatalog();
+      });
+
+      window.addEventListener('hdht-layout-change', () => {
+        updateStats();
+        renderCatalog();
       });
 
       window.addEventListener('DOMContentLoaded', () => {
+        if (window.HDHTLayout && layoutSlot) {
+          window.HDHTLayout.mountMenu(layoutSlot, {
+            buttonClass: 'btn btn-ghost',
+            labelClass: 'hide-xs'
+          });
+        }
+        if (window.HDHTTheme && themeBtn) {
+          window.HDHTTheme.bindToggle(themeBtn);
+        }
         updateStats();
         updateHeaderProgress();
-        renderGrid();
+        renderCatalog();
         if (window.lucide) window.lucide.createIcons();
       });
     })();

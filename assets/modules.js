@@ -421,7 +421,9 @@
     let lockNotice = document.getElementById('controls-paused-badge');
     if (!lockNotice && slideControls && slideControls.previousElementSibling) {
       const headerRow = slideControls.previousElementSibling;
-      headerRow.classList.add('justify-between', 'flex-wrap');
+      headerRow.classList.add('flex-wrap');
+      const labelSpan = headerRow.querySelector('span');
+      if (labelSpan) labelSpan.classList.add('mr-auto');
       lockNotice = document.createElement('span');
       lockNotice.id = 'controls-paused-badge';
       lockNotice.className =
@@ -532,9 +534,405 @@
     };
   }
 
+  // ==========================================================================
+  // Dual Interface Layout (Cyber Lab vs Field Guide) & Light / Dark Theme
+  // ==========================================================================
+  const THEME_KEY = 'hdht_theme_v1';
+  const LAYOUT_KEY = 'hdht_layout_v1';
+
+  const LAYOUT_META = [
+    {
+      id: 'classic',
+      label: 'Cyber Lab',
+      desc: 'Card grid & interactive lab interface'
+    },
+    {
+      id: 'editorial',
+      label: 'Field Guide',
+      desc: 'Editorial syllabus & forensic dossiers'
+    }
+  ];
+
+  let currentTheme = 'dark';
+  let currentLayout = 'classic';
+  let canvasPatched = false;
+
+  const LIGHT_CANVAS_MAP = {
+    '#0f172a': '#ffffff',
+    '#1e1b2e': '#fdf2f4',
+    '#1e293b': '#f1f5f9',
+    '#064e3b': '#eef9f2',
+    '#e2e8f0': '#18181b',
+    '#cbd5e1': '#334155',
+    '#94a3b8': '#475569',
+    '#7dd3fc': '#0369a1',
+    '#fda4af': '#be123c',
+    '#fcd34d': '#b45309',
+    '#6ee7b7': '#15803d',
+    '#38bdf8': '#0369a1',
+    '#f59e0b': '#b45309',
+    '#fbbf24': '#b45309',
+    '#f43f5e': '#be123c',
+    '#fb7185': '#be123c',
+    '#10b981': '#15803d',
+    '#34d399': '#15803d',
+    '#475569': '#64748b',
+    '#334155': '#94a3b8',
+    '#64748b': '#64748b'
+  };
+
+  const EDITORIAL_DARK_CANVAS_MAP = {
+    '#0f172a': '#191b1f',
+    '#1e1b2e': '#271a1e',
+    '#1e293b': '#22252c',
+    '#064e3b': '#132a1e',
+    '#38bdf8': '#60a5fa',
+    '#f43f5e': '#f87171',
+    '#fb7185': '#f87171',
+    '#10b981': '#4ade80',
+    '#34d399': '#4ade80'
+  };
+
+  function mapCanvasColor(val, isGradient) {
+    if (typeof val !== 'string') return val;
+    const key = val.trim().toLowerCase();
+
+    if (currentTheme === 'light') {
+      if (LIGHT_CANVAS_MAP[key]) {
+        if (currentLayout === 'editorial') {
+          if (key === '#1e293b') return '#f3f0e8';
+          if (key === '#38bdf8' || key === '#7dd3fc') return '#1d4ed8';
+        }
+        return LIGHT_CANVAS_MAP[key];
+      }
+      if (key.startsWith('rgba(')) {
+        if (key.includes('7, 11, 20')) {
+          return currentLayout === 'editorial'
+            ? 'rgba(252, 251, 248, 0)'
+            : 'rgba(250, 252, 255, 0)';
+        }
+        const alpha = isGradient ? ', 0.08)' : ', 0.36)';
+        const blueRgb = currentLayout === 'editorial' ? '29, 78, 216' : '3, 105, 161';
+        if (key.includes('56, 189, 248')) return key.replace('56, 189, 248', blueRgb).replace(/,\s*0\.(1\d|2\d)\)/, alpha);
+        if (key.includes('244, 63, 94')) return key.replace('244, 63, 94', '190, 18, 60').replace(/,\s*0\.(1\d|2\d)\)/, alpha);
+        if (key.includes('245, 158, 11')) return key.replace('245, 158, 11', '180, 83, 9').replace(/,\s*0\.(1\d|2\d)\)/, alpha);
+        if (key.includes('16, 185, 129')) return key.replace('16, 185, 129', '21, 128, 61').replace(/,\s*0\.(1\d|2\d)\)/, alpha);
+        if (key.includes('148, 163, 184') || key.includes('100, 116, 139')) return 'rgba(100, 116, 139, 0.42)';
+      }
+      return val;
+    }
+
+    // Classic Dark Mode preserves the original Cyber Lab canvas palette verbatim
+    if (currentLayout === 'classic') {
+      return val;
+    }
+
+    // Editorial Dark Mode maps onto warm technical graphite
+    if (EDITORIAL_DARK_CANVAS_MAP[key]) return EDITORIAL_DARK_CANVAS_MAP[key];
+    if (key.startsWith('rgba(') && key.includes('7, 11, 20')) {
+      return 'rgba(17, 19, 23, 0)';
+    }
+    return val;
+  }
+
+  function patchCanvasForTheme() {
+    if (canvasPatched || typeof window.CanvasRenderingContext2D === 'undefined') return;
+    canvasPatched = true;
+    try {
+      const proto = window.CanvasRenderingContext2D.prototype;
+      const fillDesc = Object.getOwnPropertyDescriptor(proto, 'fillStyle');
+      const strokeDesc = Object.getOwnPropertyDescriptor(proto, 'strokeStyle');
+      const blurDesc = Object.getOwnPropertyDescriptor(proto, 'shadowBlur');
+
+      if (fillDesc && fillDesc.set && fillDesc.get) {
+        Object.defineProperty(proto, 'fillStyle', {
+          configurable: true,
+          get() { return fillDesc.get.call(this); },
+          set(v) { fillDesc.set.call(this, mapCanvasColor(v, false)); }
+        });
+      }
+      if (strokeDesc && strokeDesc.set && strokeDesc.get) {
+        Object.defineProperty(proto, 'strokeStyle', {
+          configurable: true,
+          get() { return strokeDesc.get.call(this); },
+          set(v) { strokeDesc.set.call(this, mapCanvasColor(v, false)); }
+        });
+      }
+      if (blurDesc && blurDesc.set && blurDesc.get) {
+        Object.defineProperty(proto, 'shadowBlur', {
+          configurable: true,
+          get() { return blurDesc.get.call(this); },
+          set(v) {
+            const keepGlow = currentLayout === 'classic' && currentTheme === 'dark';
+            blurDesc.set.call(this, keepGlow ? v : 0);
+          }
+        });
+      }
+      if (typeof window.CanvasGradient !== 'undefined' && window.CanvasGradient.prototype.addColorStop) {
+        const origAdd = window.CanvasGradient.prototype.addColorStop;
+        window.CanvasGradient.prototype.addColorStop = function (offset, color) {
+          return origAdd.call(this, offset, mapCanvasColor(color, true));
+        };
+      }
+    } catch (_) {
+      // Ignore if environment restricts prototype descriptors
+    }
+  }
+
+  function ensureThemeStylesheet() {
+    if (typeof document === 'undefined' || !document.head) return;
+    if (document.getElementById('hdht-theme-css') || document.querySelector('link[href*="assets/theme.css"]')) return;
+    let cssHref = 'assets/theme.css';
+    const scripts = document.getElementsByTagName('script');
+    for (let i = 0; i < scripts.length; i++) {
+      const src = scripts[i].getAttribute('src') || '';
+      if (src.includes('assets/modules.js')) {
+        cssHref = src.replace('assets/modules.js', 'assets/theme.css');
+        break;
+      }
+    }
+    const link = document.createElement('link');
+    link.id = 'hdht-theme-css';
+    link.rel = 'stylesheet';
+    link.href = cssHref;
+    document.head.appendChild(link);
+  }
+
+  function readSavedTheme() {
+    try {
+      const saved = window.localStorage.getItem(THEME_KEY);
+      if (saved === 'light' || saved === 'dark') return saved;
+    } catch (_) {
+      // Ignore storage errors
+    }
+    return 'dark';
+  }
+
+  function readSavedLayout() {
+    try {
+      const saved = window.localStorage.getItem(LAYOUT_KEY);
+      if (saved === 'classic' || saved === 'editorial') return saved;
+    } catch (_) {
+      // Ignore storage errors
+    }
+    return 'classic';
+  }
+
+  function updateThemeToggleButtons() {
+    const isDark = currentTheme === 'dark';
+    document.querySelectorAll('[data-hdht-theme-toggle]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+      btn.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+      btn.title = isDark ? 'Switch to light mode' : 'Switch to dark mode';
+      btn.innerHTML = isDark
+        ? '<i data-lucide="sun" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Light</span>'
+        : '<i data-lucide="moon" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Dark</span>';
+    });
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      window.lucide.createIcons();
+    }
+  }
+
+  function updateLayoutMenus() {
+    const meta = LAYOUT_META.find((l) => l.id === currentLayout) || LAYOUT_META[0];
+    document.querySelectorAll('[data-hdht-layout-label]').forEach((el) => {
+      el.textContent = meta.label;
+    });
+    document.querySelectorAll('[data-layout-choice]').forEach((opt) => {
+      const isSelected = opt.getAttribute('data-layout-choice') === currentLayout;
+      opt.setAttribute('aria-checked', isSelected ? 'true' : 'false');
+      const check = opt.querySelector('.hdht-layout-check');
+      if (check) check.style.visibility = isSelected ? 'visible' : 'hidden';
+    });
+  }
+
+  function triggerCanvasRepaint() {
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+      try {
+        window.dispatchEvent(new Event('resize'));
+      } catch (_) {}
+    }
+  }
+
+  function applyTheme(mode, persist) {
+    currentTheme = mode === 'light' ? 'light' : 'dark';
+    if (typeof document !== 'undefined' && document.documentElement) {
+      document.documentElement.setAttribute('data-theme', currentTheme);
+      document.documentElement.classList.toggle('dark', currentTheme === 'dark');
+    }
+    if (persist) {
+      try { window.localStorage.setItem(THEME_KEY, currentTheme); } catch (_) {}
+    }
+    updateThemeToggleButtons();
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+      try {
+        window.dispatchEvent(new CustomEvent('hdht-theme-change', { detail: { theme: currentTheme, layout: currentLayout } }));
+      } catch (_) {}
+    }
+    triggerCanvasRepaint();
+  }
+
+  function applyLayout(layout, persist) {
+    currentLayout = layout === 'editorial' ? 'editorial' : 'classic';
+    if (typeof document !== 'undefined' && document.documentElement) {
+      document.documentElement.setAttribute('data-layout', currentLayout);
+    }
+    if (persist) {
+      try { window.localStorage.setItem(LAYOUT_KEY, currentLayout); } catch (_) {}
+    }
+    updateLayoutMenus();
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+      try {
+        window.dispatchEvent(new CustomEvent('hdht-layout-change', { detail: { layout: currentLayout, theme: currentTheme } }));
+      } catch (_) {}
+    }
+    triggerCanvasRepaint();
+  }
+
+  function buildLayoutMenuElement(buttonClass, labelClass) {
+    const wrap = document.createElement('div');
+    wrap.className = 'hdht-layout-wrap';
+    wrap.setAttribute('data-hdht-layout-wrap', 'true');
+
+    const activeMeta = LAYOUT_META.find((l) => l.id === currentLayout) || LAYOUT_META[0];
+    const btnCls = buttonClass || 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer';
+    const lblCls = labelClass || 'hidden md:inline';
+
+    wrap.innerHTML = `
+      <button id="hdht-layout-btn" type="button" aria-haspopup="menu" aria-expanded="false"
+              title="Choose interface layout style"
+              class="${btnCls}">
+        <i data-lucide="layout-template" class="w-3.5 h-3.5"></i>
+        <span class="${lblCls}" data-hdht-layout-label>${activeMeta.label}</span>
+        <i data-lucide="chevron-down" class="w-3 h-3 opacity-75"></i>
+      </button>
+      <div id="hdht-layout-menu" role="menu" aria-label="Interface layout style" class="hdht-layout-menu hidden">
+        <div class="hdht-layout-heading">Interface Style</div>
+        ${LAYOUT_META.map((item) => {
+          const checked = item.id === currentLayout;
+          return `
+            <button type="button" role="menuitemradio" class="hdht-layout-opt"
+                    data-layout-choice="${item.id}" aria-checked="${checked ? 'true' : 'false'}">
+              <div>
+                <span class="hdht-layout-opt-title">${item.label}</span>
+                <span class="hdht-layout-opt-desc">${item.desc}</span>
+              </div>
+              <span class="hdht-layout-check" style="visibility:${checked ? 'visible' : 'hidden'};">Active</span>
+            </button>
+          `;
+        }).join('')}
+      </div>
+    `;
+
+    const btn = wrap.querySelector('#hdht-layout-btn');
+    const menu = wrap.querySelector('#hdht-layout-menu');
+
+    function setOpen(open) {
+      menu.classList.toggle('hidden', !open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setOpen(menu.classList.contains('hidden'));
+    });
+
+    wrap.querySelectorAll('[data-layout-choice]').forEach((opt) => {
+      opt.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const choice = opt.getAttribute('data-layout-choice');
+        HDHTLayout.set(choice);
+        setOpen(false);
+      });
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!wrap.contains(e.target)) setOpen(false);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') setOpen(false);
+    });
+
+    return wrap;
+  }
+
+  function injectModuleHeaderControls() {
+    if (typeof document === 'undefined') return;
+    if (document.body) document.body.classList.add('hdht-module');
+    const quizBtn = document.getElementById('btn-open-quiz');
+    if (!quizBtn || !quizBtn.parentElement) return;
+    const parent = quizBtn.parentElement;
+
+    if (!document.getElementById('hdht-layout-btn')) {
+      const layoutWrap = buildLayoutMenuElement(
+        'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer',
+        'hidden md:inline'
+      );
+      parent.insertBefore(layoutWrap, quizBtn);
+    }
+
+    if (!document.getElementById('btn-theme-toggle')) {
+      const btn = document.createElement('button');
+      btn.id = 'btn-theme-toggle';
+      btn.type = 'button';
+      btn.setAttribute('data-hdht-theme-toggle', 'true');
+      btn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer';
+      btn.addEventListener('click', () => HDHTTheme.toggle());
+      parent.insertBefore(btn, quizBtn);
+    }
+
+    updateLayoutMenus();
+    updateThemeToggleButtons();
+  }
+
+  const HDHTTheme = {
+    get: () => currentTheme,
+    set: (mode) => applyTheme(mode, true),
+    toggle: () => applyTheme(currentTheme === 'dark' ? 'light' : 'dark', true),
+    bindToggle: (el) => {
+      if (!el) return;
+      el.setAttribute('data-hdht-theme-toggle', 'true');
+      el.addEventListener('click', () => HDHTTheme.toggle());
+      updateThemeToggleButtons();
+    }
+  };
+
+  const HDHTLayout = {
+    get: () => currentLayout,
+    set: (layout) => applyLayout(layout, true),
+    options: LAYOUT_META,
+    mountMenu: (slotEl, options) => {
+      if (!slotEl) return;
+      const opts = options || {};
+      slotEl.innerHTML = '';
+      const wrap = buildLayoutMenuElement(opts.buttonClass, opts.labelClass);
+      slotEl.appendChild(wrap);
+      updateLayoutMenus();
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    }
+  };
+
+  // Boot layout & theme immediately when modules.js loads (avoids flash of unstyled mode)
+  ensureThemeStylesheet();
+  patchCanvasForTheme();
+  applyLayout(readSavedLayout(), false);
+  applyTheme(readSavedTheme(), false);
+
+  const origInitModuleNav = initModuleNav;
+  function initModuleNavWithControls(currentModuleId, rootPrefix) {
+    origInitModuleNav(currentModuleId, rootPrefix);
+    injectModuleHeaderControls();
+  }
+
   window.HDHT_MODULES = MODULES;
   window.HDHTProgress = Progress;
-  window.initModuleNav = initModuleNav;
+  window.HDHTTheme = HDHTTheme;
+  window.HDHTLayout = HDHTLayout;
+  window.initModuleNav = initModuleNavWithControls;
   window.initSimPauseController = initSimPauseController;
 })();
+
 
