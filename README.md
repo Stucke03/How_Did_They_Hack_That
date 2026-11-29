@@ -1,14 +1,16 @@
 # How Did They Hack That?
 
-An interactive, browser-based cybersecurity learning suite that breaks down how common cyberattacks and exploits work under the hood—and how layered defenses stop them.
+![How Did They Hack That? — Interactive Cybersecurity Attack & Defense Labs](./assets/og-preview.png)
 
-Every module follows a consistent **interactive slide-deck format** pairing a live HTML5 Canvas simulation, real-time synthetic telemetry, hands-on lab controls (with a **Pause / Resume** toggle for distraction-free reading), a dynamic technical log inspector, and a Knowledge Check quiz.
+An interactive, browser-based cybersecurity learning suite that breaks down how common cyberattacks and historical real-world breaches work under the hood—and how layered defenses and incident response stop them.
+
+Every module follows a consistent **interactive slide-deck format** pairing a live HTML5 Canvas simulation, real-time synthetic telemetry, hands-on lab controls (with a **Pause / Resume** toggle for distraction-free reading), a dynamic technical log inspector, `#step-N` deep-linking, and a Knowledge Check quiz—running **100% locally with zero third-party JavaScript**.
 
 ---
 
 ## Learning Modules
 
-Open [`index.html`](./index.html) to launch the **Navigation Hub**, filter by category, track your progress, and swap seamlessly between modules (you can also switch directly between modules using the top-left **Modules** switcher inside any lab).
+Open [`index.html`](./index.html) to launch the **Navigation Hub**, filter by category, track your progress, preview interface styles, and swap seamlessly between modules (you can also switch directly between modules using the top-left **Modules** switcher inside any lab).
 
 ### Attack Anatomy Fundamentals
 
@@ -23,7 +25,7 @@ Open [`index.html`](./index.html) to launch the **Navigation Hub**, filter by ca
 
 ### Real-World Cyber Attacks (Case Studies)
 
-Historical incident breakdowns that trace both **how attackers executed the intrusion** and **how defenders actually responded** in the field, followed by post-incident architectural hardening.
+Historical incident breakdowns that trace both **how attackers executed the intrusion** and **how defenders actually responded** in the field, paired with curated public **Sources & Further Reading** (CISA, DOJ, UK NCSC, SEC, GAO, Congressional & vendor reports).
 
 | Case | Incident | Year | Impact | Key Concepts &amp; Response Covered | File |
 |---|---|---|---|---|---|
@@ -49,16 +51,16 @@ Each fundamental module walks through 7 stages (`Baseline → Recon → Position
 
 ### Built-In Lab Features
 - **Live Canvas Visualization + Pause/Resume**: 60 fps animated network, query, browser DOM, routing, and enterprise topologies, with a **Pause** button that halts traffic animation and locks lab settings until resumed.
-- **Interactive Lab Controls**: Per-slide sliders, payload selectors, attack triggers, incident-response toggles, and defense controls.
-- **Technical Inspector**: Live synthetic logs (packet captures, raw SQL queries, DOM trees, SMTP headers, ARP tables, EDR telemetry, and forensic timelines).
-- **Navigation & Progress Tracking**: Top-bar **Modules** hub button, grouped **Swap Module** dropdown, keyboard `←` / `→` slide navigation, and automatic `localStorage` progress & quiz score tracking.
-- **Interface Style Side Drawer & Light/Dark Mode**: Open the slide-out **Interface Styles** side view anytime to preview and switch between 5 themes—**Cyber Lab**, **Field Guide**, **Matrix** (falling green digital rain), **Japanese** (drifting sakura blossoms, samurai serenity & humility), and **Fun** (CoolMath skate-graffiti takeover)—each supporting both **Light Mode** and **Dark Mode** with automatic Canvas 2D color adaptation.
+- **Interactive Lab Controls & Technical Inspector**: Per-slide sliders, payload selectors, attack triggers, incident-response toggles, defense controls, and live synthetic forensic logs.
+- **5 Interface Styles + Slide-Out Preview Drawer & Light/Dark Mode**: Open the slide-out **Interface Styles** side view anytime to preview and switch between **Cyber Lab**, **Field Guide**, **Matrix** (falling green digital rain), **Japanese** (drifting cherry blossoms, samurai serenity & humility), and **Fun** (CoolMath skate-graffiti takeover)—each supporting **Light Mode** and **Dark Mode** with automatic Canvas 2D color adaptation.
+- **URL Deep-Linking (`#step-N`) & Progress Tracking**: Link directly to any slide (e.g. `incidents/notpetya_2017.html#step-6`), navigate via `←` / `→` keys, and track quiz completion automatically in `localStorage`.
+- **Self-Hosted, Offline-Ready & Accessible**: Zero third-party JavaScript (precompiled `tailwind.min.css` + self-hosted `lucide.min.js`), strict Content Security Policy (`connect-src 'none'`), lazy-loaded layout fonts, skip-to-content link, modal/drawer keyboard focus traps, and 375px mobile support.
 
 ---
 
 ## Running Locally
 
-No build step or package installation is required—all modules are static HTML/JS files.
+No build step or package installation is required—all modules are static HTML/CSS/JS files.
 
 - **Option 1 — Open directly**: Double-click [`index.html`](./index.html) in your browser.
 - **Option 2 — Serve locally**:
@@ -74,32 +76,38 @@ No build step or package installation is required—all modules are static HTML/
 
 ```text
 How_Did_They_Hack_That/
-├── index.html                                         # Main Navigation Hub (Fundamentals + Real-World Attacks)
-├── ddos_anatomy_interactive_educational_slide_deck.html  # Module 01: DDoS Anatomy
+├── index.html                                           # Main Navigation Hub (Fundamentals + Real-World Attacks)
+├── 404.html                                             # Themed 404 recovery page
+├── ddos_anatomy_interactive_educational_slide_deck.html # Module 01: DDoS Anatomy
 ├── assets/
-│   ├── modules.js                                     # Shared module registry, progress storage, 5-style switcher drawer, ambient animations & pause controller
-│   └── theme.css                                      # 5-layout × Light/Dark theme stylesheet & slide-out preview drawer styles
+│   ├── modules.js                                       # Module catalog, progress, 5-style drawer, ambient animations, sources modal, deep-linking & a11y
+│   ├── theme.css                                        # 5-layout × Light/Dark theme stylesheet, drawer, sources modal & mobile polish
+│   ├── tailwind.min.css                                 # Precompiled production Tailwind CSS (27 KB)
+│   ├── lucide.min.js                                    # Self-hosted Lucide icons (zero external JS)
+│   ├── favicon.svg                                      # SVG favicon
+│   └── og-preview.png                                   # 1200×630 Open Graph / social share banner
 ├── modules/
-│   ├── sqli_anatomy.html                              # Module 02: SQL Injection Anatomy
-│   ├── xss_anatomy.html                               # Module 03: Cross-Site Scripting (XSS) Anatomy
-│   ├── phishing_anatomy.html                          # Module 04: Phishing & Credential Harvesting Anatomy
-│   ├── mitm_anatomy.html                              # Module 05: Man-in-the-Middle (MitM) Anatomy
-│   └── ransomware_anatomy.html                        # Module 06: Ransomware Attack Lifecycle Anatomy
+│   ├── sqli_anatomy.html                                # Module 02: SQL Injection Anatomy
+│   ├── xss_anatomy.html                                 # Module 03: Cross-Site Scripting (XSS) Anatomy
+│   ├── phishing_anatomy.html                            # Module 04: Phishing & Credential Harvesting Anatomy
+│   ├── mitm_anatomy.html                                # Module 05: Man-in-the-Middle (MitM) Anatomy
+│   └── ransomware_anatomy.html                          # Module 06: Ransomware Attack Lifecycle Anatomy
 ├── incidents/
-│   ├── notpetya_2017.html                             # Case RW-01: 2017 NotPetya Incident & Response
-│   ├── stuxnet_2010.html                              # Case RW-02: 2010 Stuxnet Air-Gapped OT Sabotage
-│   ├── equifax_2017.html                              # Case RW-03: 2017 Equifax Apache Struts Breach
-│   ├── colonial_pipeline_2021.html                    # Case RW-04: 2021 Colonial Pipeline Attack
-│   └── mgm_resorts_2023.html                          # Case RW-05: 2023 MGM Resorts Help-Desk Vishing
+│   ├── notpetya_2017.html                               # Case RW-01: 2017 NotPetya Incident & Response
+│   ├── stuxnet_2010.html                                # Case RW-02: 2010 Stuxnet Air-Gapped OT Sabotage
+│   ├── equifax_2017.html                                # Case RW-03: 2017 Equifax Apache Struts Breach
+│   ├── colonial_pipeline_2021.html                      # Case RW-04: 2021 Colonial Pipeline Attack
+│   └── mgm_resorts_2023.html                            # Case RW-05: 2023 MGM Resorts Help-Desk Vishing
+├── CONTRIBUTING.md                                      # Guidelines for contributing new labs or case studies
+├── LICENSE                                              # MIT License
 └── README.md
 ```
 
-### Adding a New Module or Real-World Case Study
-1. Create a new deck in `modules/<attack>_anatomy.html` (with `section: 'fundamentals'`) or `incidents/<incident>_<year>.html` (with `section: 'incidents'`), and include `<script src="../assets/modules.js"></script>`.
-2. Call `window.initModuleNav('<id>', '../')` and `window.initSimPauseController(...)` on load, and hook `HDHTProgress.recordSlide(...)` and `HDHTProgress.recordQuiz(...)`.
-3. Register the entry in `MODULES` inside [`assets/modules.js`](./assets/modules.js)—it will automatically appear in the right section on the Navigation Hub and in every module's grouped Swap Module dropdown.
-
 ---
+
+## Contributing & License
+
+Contributions, technical corrections, and new case study suggestions are welcome—see [`CONTRIBUTING.md`](./CONTRIBUTING.md) or [open an issue](https://github.com/Stucke03/How_Did_They_Hack_That/issues). Released under the [MIT License](./LICENSE).
 
 ## Educational Disclaimer
 
