@@ -52,7 +52,7 @@ Each fundamental module walks through 7 stages (`Baseline → Recon → Position
 - **Interactive Lab Controls**: Per-slide sliders, payload selectors, attack triggers, incident-response toggles, and defense controls.
 - **Technical Inspector**: Live synthetic logs (packet captures, raw SQL queries, DOM trees, SMTP headers, ARP tables, EDR telemetry, and forensic timelines).
 - **Navigation & Progress Tracking**: Top-bar **Modules** hub button, grouped **Swap Module** dropdown, keyboard `←` / `→` slide navigation, and automatic `localStorage` progress & quiz score tracking.
-- **Interface Style Menu & Light/Dark Mode**: Switch anytime between the **Cyber Lab** (card grid) and **Field Guide** (editorial syllabus & forensic dossier) interface styles, each supporting both **Light Mode** and **Dark Mode**—including automatic Canvas 2D color adaptation.
+- **Interface Style Side Drawer & Light/Dark Mode**: Open the slide-out **Interface Styles** side view anytime to preview and switch between 5 themes—**Cyber Lab**, **Field Guide**, **Matrix** (falling green digital rain), **Japanese** (drifting sakura blossoms, samurai serenity & humility), and **Fun** (CoolMath skate-graffiti takeover)—each supporting both **Light Mode** and **Dark Mode** with automatic Canvas 2D color adaptation.
 
 ---
 
@@ -77,8 +77,8 @@ How_Did_They_Hack_That/
 ├── index.html                                         # Main Navigation Hub (Fundamentals + Real-World Attacks)
 ├── ddos_anatomy_interactive_educational_slide_deck.html  # Module 01: DDoS Anatomy
 ├── assets/
-│   ├── modules.js                                     # Shared module registry, progress storage, layout/theme engine & pause controller
-│   └── theme.css                                      # Dual-layout (Cyber Lab / Field Guide) × Light/Dark theme stylesheet
+│   ├── modules.js                                     # Shared module registry, progress storage, 5-style switcher drawer, ambient animations & pause controller
+│   └── theme.css                                      # 5-layout × Light/Dark theme stylesheet & slide-out preview drawer styles
 ├── modules/
 │   ├── sqli_anatomy.html                              # Module 02: SQL Injection Anatomy
 │   ├── xss_anatomy.html                               # Module 03: Cross-Site Scripting (XSS) Anatomy
