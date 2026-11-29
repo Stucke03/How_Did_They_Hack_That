@@ -1254,7 +1254,25 @@
     }
 
     @media (max-width: 640px) {
-      .brand-sub, .hide-xs { display: none !important; }
+      html, body { overflow-x: hidden; }
+      .container { padding: 0 14px; }
+      :root[data-layout="editorial"] .container,
+      :root[data-layout="japanese"] .container { padding: 0 14px; }
+      .brand-sub, .hide-xs, .btn-primary-header { display: none !important; }
+      .header-inner { gap: 8px; }
+      .brand { font-size: 13.5px; gap: 7px; min-width: 0; }
+      .brand-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      :root[data-layout="fun"] .brand-title { font-size: 12.5px; padding: 3px 7px; }
+      .header-actions { gap: 6px; flex-shrink: 0; }
+      .progress-pill { padding: 5px 8px; font-size: 11px; }
+      .btn { padding: 6px 9px; font-size: 12px; }
+      .hero-stats { width: 100%; justify-content: space-between; gap: 10px; padding: 12px 14px; }
+      .stat-value { font-size: 17px; }
+      .search-wrap { min-width: 0; flex: 1 1 100%; width: 100%; }
+      .matrix-terminal-box, .jp-hero-inner, .fun-hero-board { padding: 18px 16px; }
+      .fun-mascot-stage { width: 100%; }
+      .fun-mascot-wrap { width: 144px; height: 124px; }
+      .fun-card:nth-child(odd), .fun-card:nth-child(even) { transform: none; }
     }
   </style>
 </head>

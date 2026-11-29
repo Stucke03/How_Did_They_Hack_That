@@ -345,6 +345,44 @@
     }
   }
 
+  function parseStepHash() {
+    try {
+      const m = /^#step-(\d+)$/i.exec(window.location.hash || '');
+      if (!m) return null;
+      const n = parseInt(m[1], 10);
+      return Number.isFinite(n) && n >= 1 ? n - 1 : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  let pendingInitialStep = typeof window !== 'undefined' ? parseStepHash() : null;
+
+  function syncStepHash(slideIdx) {
+    if (pendingInitialStep !== null) return;
+    try {
+      if (!window.history || typeof window.history.replaceState !== 'function') return;
+      if (window.location.protocol === 'about:') return;
+      const targetHash = `#step-${slideIdx + 1}`;
+      if (window.location.hash !== targetHash) {
+        window.history.replaceState(null, '', targetHash);
+      }
+    } catch (_) {
+      // Ignore history errors in restricted contexts
+    }
+  }
+
+  function applyStepHashIfPresent(targetIdx) {
+    if (targetIdx === null || typeof document === 'undefined') return false;
+    const dot = document.querySelector(`.step-dot-btn[data-slide-idx="${targetIdx}"]`);
+    if (dot) {
+      pendingInitialStep = null;
+      dot.click();
+      return true;
+    }
+    return false;
+  }
+
   const Progress = {
     getAll() {
       return readStorage();
@@ -362,6 +400,17 @@
       );
     },
     recordSlide(moduleId, slideIdx, totalSlides) {
+      if (pendingInitialStep !== null) {
+        const target = pendingInitialStep;
+        pendingInitialStep = null;
+        if (target !== slideIdx && typeof document !== 'undefined') {
+          const dot = document.querySelector(`.step-dot-btn[data-slide-idx="${target}"]`);
+          if (dot) {
+            setTimeout(() => dot.click(), 0);
+            return;
+          }
+        }
+      }
       const all = readStorage();
       const prev = all[moduleId] || {
         maxSlide: 0,
@@ -375,6 +424,7 @@
       prev.lastVisited = Date.now();
       all[moduleId] = prev;
       writeStorage(all);
+      syncStepHash(slideIdx);
     },
     recordQuiz(moduleId, score, total) {
       const all = readStorage();
@@ -1625,18 +1675,59 @@
   }
 
   // --------------------------------------------------------------------------
+  // Accessibility Helpers: Focus Trap, Skip Link & Modal Keyboard Handling
+  // --------------------------------------------------------------------------
+  const FOCUSABLE_SELECTOR = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+  function getVisibleFocusable(container) {
+    if (!container) return [];
+    return Array.from(container.querySelectorAll(FOCUSABLE_SELECTOR)).filter((el) => {
+      return el.offsetParent !== null || el.getClientRects().length > 0;
+    });
+  }
+
+  function handleFocusTrap(container, event) {
+    if (event.key !== 'Tab') return;
+    const focusables = getVisibleFocusable(container);
+    if (focusables.length === 0) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (event.shiftKey) {
+      if (document.activeElement === first || !container.contains(document.activeElement)) {
+        event.preventDefault();
+        last.focus();
+      }
+    } else if (document.activeElement === last || !container.contains(document.activeElement)) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  // --------------------------------------------------------------------------
   // Slide-Out Interface Switcher Drawer (Side View with Live Previews)
   // --------------------------------------------------------------------------
+  let drawerTriggerEl = null;
+
   function setDrawerOpen(open) {
     const drawer = document.getElementById('hdht-layout-drawer');
     const backdrop = document.getElementById('hdht-layout-backdrop');
     if (!drawer || !backdrop) return;
+    const wasOpen = drawer.classList.contains('open');
     drawer.classList.toggle('open', open);
     drawer.setAttribute('aria-hidden', open ? 'false' : 'true');
     backdrop.classList.toggle('open', open);
     document.querySelectorAll('#hdht-layout-btn').forEach((btn) => {
       btn.setAttribute('aria-expanded', open ? 'true' : 'false');
     });
+    if (open && !wasOpen) {
+      drawerTriggerEl = document.activeElement instanceof HTMLElement ? document.activeElement : document.getElementById('hdht-layout-btn');
+      const closeBtn = drawer.querySelector('#hdht-drawer-close');
+      if (closeBtn) closeBtn.focus();
+    } else if (!open && wasOpen) {
+      if (drawerTriggerEl && typeof drawerTriggerEl.focus === 'function') {
+        drawerTriggerEl.focus();
+      }
+    }
   }
 
   function ensureLayoutDrawer() {
@@ -1656,8 +1747,12 @@
     drawer.id = 'hdht-layout-drawer';
     drawer.className = 'hdht-layout-drawer';
     drawer.setAttribute('role', 'dialog');
+    drawer.setAttribute('aria-modal', 'true');
     drawer.setAttribute('aria-label', 'Interface Style Switcher');
     drawer.setAttribute('aria-hidden', 'true');
+    drawer.addEventListener('keydown', (e) => {
+      if (drawer.classList.contains('open')) handleFocusTrap(drawer, e);
+    });
 
     drawer.innerHTML = `
       <div class="hdht-drawer-head">
@@ -1924,6 +2019,9 @@
       modal.addEventListener('click', (e) => {
         if (e.target === modal) closeSources();
       });
+      modal.addEventListener('keydown', (e) => {
+        if (!modal.classList.contains('hidden')) handleFocusTrap(modal, e);
+      });
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeSources();
       });
@@ -1934,11 +2032,85 @@
     }
   }
 
+  function ensureSkipLink() {
+    if (typeof document === 'undefined' || !document.body) return;
+    const main = document.querySelector('main');
+    if (!main) return;
+    if (!main.id) main.id = 'main-content';
+    if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
+    if (!document.getElementById('hdht-skip-link')) {
+      const skip = document.createElement('a');
+      skip.id = 'hdht-skip-link';
+      skip.href = `#${main.id}`;
+      skip.className = 'hdht-skip-link';
+      skip.textContent = 'Skip to main content';
+      document.body.insertBefore(skip, document.body.firstChild);
+    }
+  }
+
+  function enhanceQuizModalAccessibility() {
+    if (typeof document === 'undefined') return;
+    const quizModal = document.getElementById('quiz-modal');
+    if (!quizModal || quizModal.dataset.hdhtA11yBound) return;
+    quizModal.dataset.hdhtA11yBound = 'true';
+    quizModal.setAttribute('role', 'dialog');
+    quizModal.setAttribute('aria-modal', 'true');
+
+    let prevQuizOpen = !quizModal.classList.contains('hidden');
+    let quizTriggerEl = null;
+
+    quizModal.addEventListener('keydown', (e) => {
+      if (quizModal.classList.contains('hidden')) return;
+      if (e.key === 'Escape') {
+        const closeBtn = quizModal.querySelector('#btn-close-quiz, [aria-label*="Close"]');
+        if (closeBtn) closeBtn.click();
+        else quizModal.classList.add('hidden');
+        return;
+      }
+      handleFocusTrap(quizModal, e);
+    });
+
+    if (typeof MutationObserver !== 'undefined') {
+      const obs = new MutationObserver(() => {
+        const isOpen = !quizModal.classList.contains('hidden');
+        if (isOpen && !prevQuizOpen) {
+          quizTriggerEl = document.activeElement instanceof HTMLElement ? document.activeElement : document.getElementById('btn-open-quiz');
+          const focusables = getVisibleFocusable(quizModal);
+          if (focusables[0]) focusables[0].focus();
+        } else if (!isOpen && prevQuizOpen) {
+          if (quizTriggerEl && typeof quizTriggerEl.focus === 'function') {
+            quizTriggerEl.focus();
+          }
+        }
+        prevQuizOpen = isOpen;
+      });
+      obs.observe(quizModal, { attributes: true, attributeFilter: ['class'] });
+    }
+  }
+
+  function initStepDeepLinking() {
+    if (typeof window === 'undefined') return;
+    window.addEventListener('hashchange', () => {
+      const target = parseStepHash();
+      if (target !== null) applyStepHashIfPresent(target);
+    });
+  }
+
+  if (typeof window !== 'undefined') {
+    window.addEventListener('DOMContentLoaded', () => {
+      ensureSkipLink();
+      enhanceQuizModalAccessibility();
+      initStepDeepLinking();
+    });
+  }
+
   const origInitModuleNav = initModuleNav;
   function initModuleNavWithControls(currentModuleId, rootPrefix) {
     origInitModuleNav(currentModuleId, rootPrefix);
     injectModuleHeaderControls();
     injectSourcesAndFooter(currentModuleId);
+    ensureSkipLink();
+    enhanceQuizModalAccessibility();
   }
 
   window.HDHT_MODULES = MODULES;
@@ -1949,6 +2121,7 @@
   window.initModuleNav = initModuleNavWithControls;
   window.initSimPauseController = initSimPauseController;
 })();
+
 
 
 
