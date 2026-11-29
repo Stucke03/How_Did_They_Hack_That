@@ -8,7 +8,7 @@
  *   5. data-layout="fun"       ("Fun")
  */
 
-@import url('https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Share+Tech+Mono&family=Shippori+Mincho:wght@500;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&display=swap');
+/* Fonts are lazy-loaded per active interface style by assets/modules.js */
 
 /* ============================================================================
    1. DESIGN TOKENS FOR ALL 10 (5 LAYOUTS × 2 THEMES) COMBINATIONS

@@ -1365,6 +1365,38 @@
     return { sync, stop };
   })();
 
+  const LAYOUT_FONT_URLS = {
+    classic: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap',
+    editorial: 'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&display=swap',
+    matrix: 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Share+Tech+Mono&display=swap',
+    japanese: 'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Shippori+Mincho:wght@500;600;700&display=swap',
+    fun: 'https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap'
+  };
+  let fontPreconnected = false;
+
+  function ensureLayoutFonts(layout) {
+    if (typeof document === 'undefined' || !document.head) return;
+    const url = LAYOUT_FONT_URLS[layout];
+    if (!url) return;
+    const id = `hdht-fonts-${layout}`;
+    if (document.getElementById(id)) return;
+    if (!fontPreconnected) {
+      fontPreconnected = true;
+      ['https://fonts.googleapis.com', 'https://fonts.gstatic.com'].forEach((href, idx) => {
+        const pc = document.createElement('link');
+        pc.rel = 'preconnect';
+        pc.href = href;
+        if (idx === 1) pc.crossOrigin = 'anonymous';
+        document.head.appendChild(pc);
+      });
+    }
+    const link = document.createElement('link');
+    link.id = id;
+    link.rel = 'stylesheet';
+    link.href = url;
+    document.head.appendChild(link);
+  }
+
   function ensureThemeStylesheet() {
     if (typeof document === 'undefined' || !document.head) return;
     if (document.getElementById('hdht-theme-css') || document.querySelector('link[href*="assets/theme.css"]')) return;
@@ -1460,6 +1492,7 @@
     if (typeof document !== 'undefined' && document.documentElement) {
       document.documentElement.setAttribute('data-layout', currentLayout);
     }
+    ensureLayoutFonts(currentLayout);
     if (persist) {
       try { window.localStorage.setItem(LAYOUT_KEY, currentLayout); } catch (_) {}
     }
