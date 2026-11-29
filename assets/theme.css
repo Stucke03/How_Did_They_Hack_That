@@ -1,0 +1,581 @@
+/**
+ * How Did They Hack That? — Editorial Field-Guide Design System
+ * Supports Light Mode (warm archival paper & ink) and Dark Mode (warm graphite).
+ * Intentionally avoids generic neon/glassmorphism AI-dashboard clichés.
+ */
+
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&display=swap');
+
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  /* Core Surfaces (Warm Archival Paper) */
+  --bg-page: #f6f4ee;
+  --bg-surface: #ffffff;
+  --bg-recessed: #efeae0;
+  --bg-subtle: #f3f0e8;
+  --bg-canvas: #fcfbf8;
+  --bg-code: #f1eee6;
+  --bg-hover: #e8e3d7;
+  --bg-overlay: rgba(24, 24, 27, 0.52);
+
+  /* Hairlines & Borders */
+  --border-hairline: #ddd7ca;
+  --border-strong: #c6bfb0;
+  --border-subtle: #e7e2d7;
+
+  /* Typography Ink */
+  --ink-primary: #18181b;
+  --ink-secondary: #3f3f46;
+  --ink-muted: #63636e;
+  --ink-faint: #7c7c88;
+  --ink-code: #1f242d;
+
+  /* Primary Action Ink */
+  --btn-primary-bg: #18181b;
+  --btn-primary-hover: #2f2f35;
+  --btn-primary-text: #ffffff;
+
+  /* Print-Grade Semantic Inks (High Contrast, No Neon Glow) */
+  --sem-info: #1d4ed8;
+  --sem-info-bg: #eff4ff;
+  --sem-info-border: #bfdbfe;
+
+  --sem-warn: #b45309;
+  --sem-warn-bg: #fef7eb;
+  --sem-warn-border: #f3d299;
+
+  --sem-danger: #be123c;
+  --sem-danger-bg: #fdf2f4;
+  --sem-danger-border: #f5bfc9;
+
+  --sem-ok: #15803d;
+  --sem-ok-bg: #eef9f2;
+  --sem-ok-border: #b4e4c4;
+
+  --accent-editorial: #b93815;
+  --progress-fill: #18181b;
+  --shadow-subtle: 0 1px 2px rgba(24, 24, 27, 0.05);
+  --shadow-popover: 0 12px 28px -8px rgba(24, 24, 27, 0.16), 0 2px 6px rgba(24, 24, 27, 0.06);
+
+  /* Fonts */
+  --font-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  --font-sans: 'IBM Plex Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Core Surfaces (Warm Neutral Graphite — No AI Navy/Purple) */
+  --bg-page: #121316;
+  --bg-surface: #191b1f;
+  --bg-recessed: #14161a;
+  --bg-subtle: #1e2026;
+  --bg-canvas: #111317;
+  --bg-code: #101216;
+  --bg-hover: #252830;
+  --bg-overlay: rgba(0, 0, 0, 0.72);
+
+  /* Hairlines & Borders */
+  --border-hairline: #2a2d35;
+  --border-strong: #3b3f4a;
+  --border-subtle: #23262d;
+
+  /* Typography Ink */
+  --ink-primary: #eceef2;
+  --ink-secondary: #b4b9c5;
+  --ink-muted: #8a909e;
+  --ink-faint: #6c7280;
+  --ink-code: #d8dee9;
+
+  /* Primary Action Ink */
+  --btn-primary-bg: #eceef2;
+  --btn-primary-hover: #ffffff;
+  --btn-primary-text: #121316;
+
+  /* Restrained Semantic Inks for Graphite Dark */
+  --sem-info: #60a5fa;
+  --sem-info-bg: rgba(59, 130, 246, 0.12);
+  --sem-info-border: rgba(96, 165, 250, 0.28);
+
+  --sem-warn: #f59e0b;
+  --sem-warn-bg: rgba(245, 158, 11, 0.12);
+  --sem-warn-border: rgba(245, 158, 11, 0.30);
+
+  --sem-danger: #f87171;
+  --sem-danger-bg: rgba(239, 68, 68, 0.12);
+  --sem-danger-border: rgba(248, 113, 113, 0.30);
+
+  --sem-ok: #4ade80;
+  --sem-ok-bg: rgba(34, 197, 94, 0.12);
+  --sem-ok-border: rgba(74, 222, 128, 0.28);
+
+  --accent-editorial: #e06c4b;
+  --progress-fill: #eceef2;
+  --shadow-subtle: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-popover: 0 16px 32px -10px rgba(0, 0, 0, 0.65);
+
+  --font-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  --font-sans: 'IBM Plex Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* ============================================================================
+   BASE & SCROLLBARS
+   ============================================================================ */
+html,
+body {
+  background-color: var(--bg-page) !important;
+  background-image: none !important;
+  color: var(--ink-primary) !important;
+  font-family: var(--font-sans) !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+.bg-cyber-grid {
+  background-image: none !important;
+}
+
+.font-mono,
+code,
+pre {
+  font-family: var(--font-mono) !important;
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-page);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 4px;
+}
+
+/* ============================================================================
+   MODULE LAB PAGES (OVERRIDES GENERIC TAILWIND DARK SLOP INTO EDITORIAL UI)
+   ============================================================================ */
+body.hdht-module header {
+  background-color: var(--bg-surface) !important;
+  border-bottom: 1px solid var(--border-hairline) !important;
+  backdrop-filter: none !important;
+}
+
+body.hdht-module header h1 {
+  font-family: var(--font-serif) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.015em !important;
+  color: var(--ink-primary) !important;
+  font-size: 1.05rem !important;
+}
+
+/* Hide noisy "Interactive Lab" / "Case Study" neon pills in header */
+body.hdht-module header h1 + span {
+  display: none !important;
+}
+
+/* Neutralize loud tinted header icon box */
+body.hdht-module header .w-8.h-8 {
+  background-color: var(--bg-recessed) !important;
+  border: 1px solid var(--border-hairline) !important;
+  border-radius: 6px !important;
+}
+body.hdht-module header .w-8.h-8 svg {
+  color: var(--ink-primary) !important;
+}
+
+/* Crisp flat top progress bar (no rainbow gradient) */
+body.hdht-module header > div.h-0\.5 {
+  height: 2px !important;
+  background-color: var(--border-subtle) !important;
+}
+body.hdht-module #top-progress-bar {
+  background: var(--progress-fill) !important;
+}
+
+/* Main two-column panels: crisp paper cards, sharp 8px corners, zero heavy glow */
+body.hdht-module main > div > section {
+  background-color: var(--bg-surface) !important;
+  border: 1px solid var(--border-hairline) !important;
+  border-radius: 8px !important;
+  box-shadow: var(--shadow-subtle) !important;
+}
+
+/* Stage top bar, telemetry strip, controls bar, slide footer */
+body.hdht-module section > .border-b,
+body.hdht-module section > .border-t {
+  border-color: var(--border-hairline) !important;
+}
+
+body.hdht-module section > div.bg-slate-900\/60,
+body.hdht-module section > div.bg-slate-900\/70,
+body.hdht-module section > div.bg-slate-900\/50,
+body.hdht-module section > div.bg-card\/60 {
+  background-color: var(--bg-recessed) !important;
+}
+
+body.hdht-module .divide-slate-800\/80 > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--border-hairline) !important;
+}
+
+/* Canvas container: crisp diagram paper (subtle dot-paper texture) */
+body.hdht-module #canvas-wrapper {
+  flex: 1 1 auto !important;
+  min-height: 320px !important;
+  height: auto !important;
+  background-color: var(--bg-canvas) !important;
+  background-image: radial-gradient(rgba(24, 24, 27, 0.09) 1px, transparent 1px) !important;
+  background-size: 20px 20px !important;
+}
+
+:root[data-theme="dark"] body.hdht-module #canvas-wrapper {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px) !important;
+}
+
+/* Floating phase pill & paused badge */
+body.hdht-module #canvas-phase-pill {
+  background-color: var(--bg-surface) !important;
+  border: 1px solid var(--border-hairline) !important;
+  color: var(--ink-secondary) !important;
+  border-radius: 4px !important;
+  backdrop-filter: none !important;
+}
+
+body.hdht-module #canvas-paused-pill {
+  background-color: var(--sem-warn-bg) !important;
+  border: 1px solid var(--sem-warn-border) !important;
+  color: var(--sem-warn) !important;
+  border-radius: 4px !important;
+  backdrop-filter: none !important;
+}
+body.hdht-module #canvas-paused-pill svg {
+  color: var(--sem-warn) !important;
+}
+
+/* Toast banner */
+body.hdht-module #canvas-toast {
+  background-color: var(--bg-surface) !important;
+  border-color: var(--border-strong) !important;
+  color: var(--ink-primary) !important;
+  box-shadow: var(--shadow-popover) !important;
+  border-radius: 6px !important;
+  backdrop-filter: none !important;
+}
+
+/* Editorial Slide Typography */
+body.hdht-module #slide-title {
+  font-family: var(--font-serif) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em !important;
+  line-height: 1.2 !important;
+  color: var(--ink-primary) !important;
+  font-size: 1.5rem !important;
+}
+
+body.hdht-module #slide-summary,
+body.hdht-module #slide-bullets {
+  color: var(--ink-secondary) !important;
+}
+
+body.hdht-module #slide-category-tag,
+body.hdht-module main .text-slate-400,
+body.hdht-module main .text-slate-500,
+body.hdht-module header .text-slate-400 {
+  color: var(--ink-muted) !important;
+}
+
+body.hdht-module main .text-slate-200,
+body.hdht-module main .text-slate-300,
+body.hdht-module main .text-slate-100,
+body.hdht-module main .text-white,
+body.hdht-module header .text-slate-200,
+body.hdht-module header .text-slate-300 {
+  color: var(--ink-primary) !important;
+}
+
+/* Telemetry tabular numerals */
+body.hdht-module [id^="metric-"] {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Technical Log Inspector: clean book-grade code block */
+body.hdht-module #inspector-log {
+  color: var(--ink-code) !important;
+}
+body.hdht-module #slide-content-area > div.mt-auto {
+  background-color: var(--bg-code) !important;
+  border: 1px solid var(--border-hairline) !important;
+  border-radius: 6px !important;
+}
+body.hdht-module #inspector-badge {
+  background-color: var(--bg-surface) !important;
+  border: 1px solid var(--border-hairline) !important;
+  color: var(--ink-muted) !important;
+  border-radius: 4px !important;
+}
+
+/* Takeaway Callout: editorial left-rule note instead of neon bubble */
+body.hdht-module #slide-callout {
+  background-color: var(--bg-recessed) !important;
+  border: 1px solid var(--border-hairline) !important;
+  border-left: 3px solid var(--accent-editorial) !important;
+  border-radius: 4px !important;
+}
+body.hdht-module #slide-callout svg {
+  color: var(--accent-editorial) !important;
+}
+body.hdht-module #slide-takeaway {
+  color: var(--ink-secondary) !important;
+}
+
+/* Step Badge */
+body.hdht-module #slide-step-badge {
+  border-radius: 4px !important;
+  font-weight: 500 !important;
+}
+
+/* Semantic utility remapping for clean Light & Graphite Dark contrast */
+body.hdht-module .text-sky-300,
+body.hdht-module .text-sky-400,
+body.hdht-module .text-sky-200 {
+  color: var(--sem-info) !important;
+}
+body.hdht-module .bg-sky-500\/15,
+body.hdht-module .bg-sky-500\/20 {
+  background-color: var(--sem-info-bg) !important;
+}
+body.hdht-module .border-sky-500\/30,
+body.hdht-module .border-sky-500\/35,
+body.hdht-module .border-sky-400\/40 {
+  border-color: var(--sem-info-border) !important;
+}
+
+body.hdht-module .text-amber-300,
+body.hdht-module .text-amber-400,
+body.hdht-module .text-amber-200,
+body.hdht-module .text-amber-300\/90 {
+  color: var(--sem-warn) !important;
+}
+body.hdht-module .bg-amber-500\/15,
+body.hdht-module .bg-amber-500\/20 {
+  background-color: var(--sem-warn-bg) !important;
+}
+body.hdht-module .border-amber-500\/30,
+body.hdht-module .border-amber-500\/35,
+body.hdht-module .border-amber-500\/40,
+body.hdht-module .border-amber-400\/40 {
+  border-color: var(--sem-warn-border) !important;
+}
+
+body.hdht-module .text-rose-300,
+body.hdht-module .text-rose-400,
+body.hdht-module .text-rose-200,
+body.hdht-module .text-rose-300\/90 {
+  color: var(--sem-danger) !important;
+}
+body.hdht-module .bg-rose-500\/15,
+body.hdht-module .bg-rose-500\/20,
+body.hdht-module .bg-rose-600\/20 {
+  background-color: var(--sem-danger-bg) !important;
+}
+body.hdht-module .border-rose-500\/30,
+body.hdht-module .border-rose-500\/35,
+body.hdht-module .border-rose-500\/40,
+body.hdht-module .border-rose-500\/50 {
+  border-color: var(--sem-danger-border) !important;
+}
+
+body.hdht-module .text-emerald-300,
+body.hdht-module .text-emerald-400,
+body.hdht-module .text-emerald-200 {
+  color: var(--sem-ok) !important;
+}
+body.hdht-module .bg-emerald-500\/15,
+body.hdht-module .bg-emerald-500\/20 {
+  background-color: var(--sem-ok-bg) !important;
+}
+body.hdht-module .border-emerald-500\/30,
+body.hdht-module .border-emerald-500\/40,
+body.hdht-module .border-emerald-400\/40 {
+  border-color: var(--sem-ok-border) !important;
+}
+
+/* Status dots & gauge bars */
+body.hdht-module .bg-sky-400 { background-color: var(--sem-info) !important; }
+body.hdht-module .bg-amber-400 { background-color: var(--sem-warn) !important; }
+body.hdht-module .bg-rose-500 { background-color: var(--sem-danger) !important; }
+body.hdht-module .bg-emerald-400 { background-color: var(--sem-ok) !important; }
+
+body.hdht-module .bg-slate-800.rounded-full {
+  background-color: var(--border-hairline) !important;
+}
+
+/* Buttons: crisp editorial chrome */
+body.hdht-module #btn-prev,
+body.hdht-module #btn-open-quiz,
+body.hdht-module #btn-reset-slide,
+body.hdht-module #btn-pause-sim,
+body.hdht-module #btn-jump-response,
+body.hdht-module #hdht-switcher-btn,
+body.hdht-module #module-nav-slot a.inline-flex,
+body.hdht-module #btn-theme-toggle {
+  background-color: var(--bg-surface) !important;
+  color: var(--ink-primary) !important;
+  border: 1px solid var(--border-hairline) !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+}
+
+body.hdht-module #btn-prev:hover,
+body.hdht-module #btn-open-quiz:hover,
+body.hdht-module #btn-reset-slide:hover,
+body.hdht-module #btn-pause-sim:hover,
+body.hdht-module #btn-jump-response:hover,
+body.hdht-module #hdht-switcher-btn:hover,
+body.hdht-module #module-nav-slot a.inline-flex:hover,
+body.hdht-module #btn-theme-toggle:hover {
+  background-color: var(--bg-hover) !important;
+  border-color: var(--border-strong) !important;
+}
+
+/* Paused Resume state stands out clearly without neon glow */
+body.hdht-module #btn-pause-sim[aria-pressed="true"] {
+  background-color: var(--sem-ok-bg) !important;
+  border-color: var(--sem-ok-border) !important;
+  color: var(--sem-ok) !important;
+}
+
+/* Primary Next Step button: authoritative solid ink */
+body.hdht-module #btn-next {
+  background-color: var(--btn-primary-bg) !important;
+  color: var(--btn-primary-text) !important;
+  border: 1px solid var(--btn-primary-bg) !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+}
+body.hdht-module #btn-next:hover {
+  background-color: var(--btn-primary-hover) !important;
+}
+
+/* Interactive Lab Controls inside #slide-controls */
+body.hdht-module #slide-controls button.bg-slate-900,
+body.hdht-module #slide-controls .bg-slate-900 {
+  background-color: var(--bg-surface) !important;
+  border-color: var(--border-hairline) !important;
+  color: var(--ink-secondary) !important;
+}
+body.hdht-module #slide-controls button {
+  border-radius: 6px !important;
+}
+
+/* Step progress dots: understated ink bars */
+body.hdht-module .step-dot-btn {
+  height: 6px !important;
+  border-radius: 3px !important;
+  box-shadow: none !important;
+}
+body.hdht-module .step-dot-btn.bg-slate-700 {
+  background-color: var(--border-strong) !important;
+}
+body.hdht-module .step-dot-btn.w-7 {
+  background-color: var(--ink-primary) !important;
+}
+
+/* Clean non-glowing range sliders */
+body.hdht-module input[type="range"] {
+  background: var(--border-strong) !important;
+  height: 4px !important;
+}
+body.hdht-module input[type="range"]::-webkit-slider-thumb {
+  background: var(--ink-primary) !important;
+  border: 2px solid var(--bg-surface) !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25) !important;
+  width: 15px !important;
+  height: 15px !important;
+}
+
+/* Module Switcher Dropdown Menu */
+body.hdht-module #hdht-switcher-menu {
+  background-color: var(--bg-surface) !important;
+  border: 1px solid var(--border-strong) !important;
+  box-shadow: var(--shadow-popover) !important;
+  border-radius: 8px !important;
+  backdrop-filter: none !important;
+}
+body.hdht-module #hdht-switcher-menu > div:first-child {
+  border-bottom-color: var(--border-hairline) !important;
+}
+body.hdht-module #hdht-switcher-menu a {
+  color: var(--ink-secondary) !important;
+}
+body.hdht-module #hdht-switcher-menu a:hover {
+  background-color: var(--bg-recessed) !important;
+  color: var(--ink-primary) !important;
+}
+
+/* Quiz Modal */
+body.hdht-module #quiz-modal {
+  background-color: var(--bg-overlay) !important;
+  backdrop-filter: blur(2px) !important;
+}
+body.hdht-module #quiz-modal > div {
+  background-color: var(--bg-surface) !important;
+  border: 1px solid var(--border-strong) !important;
+  border-radius: 8px !important;
+  box-shadow: var(--shadow-popover) !important;
+}
+body.hdht-module #quiz-modal .border-b {
+  border-color: var(--border-hairline) !important;
+}
+body.hdht-module #quiz-modal h3,
+body.hdht-module #quiz-modal h4,
+body.hdht-module #quiz-body p {
+  color: var(--ink-primary) !important;
+}
+body.hdht-module #quiz-body .quiz-opt-btn {
+  background-color: var(--bg-recessed) !important;
+  border-color: var(--border-hairline) !important;
+  color: var(--ink-primary) !important;
+  border-radius: 6px !important;
+}
+body.hdht-module #quiz-body .quiz-opt-btn:hover:not(:disabled) {
+  background-color: var(--bg-hover) !important;
+  border-color: var(--border-strong) !important;
+}
+body.hdht-module #quiz-body .quiz-opt-btn.border-emerald-500\/50 {
+  background-color: var(--sem-ok-bg) !important;
+  border-color: var(--sem-ok-border) !important;
+  color: var(--sem-ok) !important;
+}
+body.hdht-module #quiz-body .quiz-opt-btn.border-rose-500\/50 {
+  background-color: var(--sem-danger-bg) !important;
+  border-color: var(--sem-danger-border) !important;
+  color: var(--sem-danger) !important;
+}
+body.hdht-module #quiz-body .bg-slate-900 {
+  background-color: var(--bg-recessed) !important;
+  border-color: var(--border-hairline) !important;
+  color: var(--ink-secondary) !important;
+}
+body.hdht-module #quiz-next-btn,
+body.hdht-module #quiz-done,
+body.hdht-module #quiz-body a {
+  background-color: var(--btn-primary-bg) !important;
+  color: var(--btn-primary-text) !important;
+  border-radius: 6px !important;
+}
+body.hdht-module #quiz-retry {
+  background-color: var(--bg-recessed) !important;
+  color: var(--ink-primary) !important;
+  border-color: var(--border-hairline) !important;
+  border-radius: 6px !important;
+}
+
+/* Header divider vertical hairline */
+body.hdht-module header .bg-slate-800 {
+  background-color: var(--border-hairline) !important;
+}

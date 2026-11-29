@@ -421,7 +421,9 @@
     let lockNotice = document.getElementById('controls-paused-badge');
     if (!lockNotice && slideControls && slideControls.previousElementSibling) {
       const headerRow = slideControls.previousElementSibling;
-      headerRow.classList.add('justify-between', 'flex-wrap');
+      headerRow.classList.add('flex-wrap');
+      const labelSpan = headerRow.querySelector('span');
+      if (labelSpan) labelSpan.classList.add('mr-auto');
       lockNotice = document.createElement('span');
       lockNotice.id = 'controls-paused-badge';
       lockNotice.className =
@@ -532,9 +534,224 @@
     };
   }
 
+  // =========================================================================
+  // EDITORIAL THEME ENGINE (LIGHT PAPER DEFAULT + WARM GRAPHITE DARK)
+  // =========================================================================
+  const THEME_KEY = 'hdht_theme_v1';
+  let currentTheme = 'light';
+  let canvasPatched = false;
+
+  const LIGHT_CANVAS_MAP = {
+    '#0f172a': '#ffffff',
+    '#1e1b2e': '#fdf2f4',
+    '#1e293b': '#f3f0e8',
+    '#064e3b': '#eef9f2',
+    '#e2e8f0': '#18181b',
+    '#cbd5e1': '#3f3f46',
+    '#94a3b8': '#52525b',
+    '#7dd3fc': '#1d4ed8',
+    '#fda4af': '#be123c',
+    '#fcd34d': '#b45309',
+    '#6ee7b7': '#15803d',
+    '#38bdf8': '#1d4ed8',
+    '#f59e0b': '#b45309',
+    '#fbbf24': '#b45309',
+    '#f43f5e': '#be123c',
+    '#fb7185': '#be123c',
+    '#10b981': '#15803d',
+    '#34d399': '#15803d',
+    '#475569': '#71717a',
+    '#334155': '#a1a1aa',
+    '#64748b': '#71717a'
+  };
+
+  const DARK_CANVAS_MAP = {
+    '#0f172a': '#191b1f',
+    '#1e1b2e': '#271a1e',
+    '#1e293b': '#22252c',
+    '#064e3b': '#132a1e',
+    '#38bdf8': '#60a5fa',
+    '#f43f5e': '#f87171',
+    '#fb7185': '#f87171',
+    '#10b981': '#4ade80',
+    '#34d399': '#4ade80'
+  };
+
+  function mapCanvasColor(val, isGradient) {
+    if (typeof val !== 'string') return val;
+    const key = val.trim().toLowerCase();
+
+    if (currentTheme === 'light') {
+      if (LIGHT_CANVAS_MAP[key]) return LIGHT_CANVAS_MAP[key];
+      if (key.startsWith('rgba(')) {
+        if (key.includes('7, 11, 20')) return 'rgba(252, 251, 248, 0)';
+        const alpha = isGradient ? ', 0.08)' : ', 0.36)';
+        if (key.includes('56, 189, 248')) return key.replace('56, 189, 248', '29, 78, 216').replace(/,\s*0\.(1\d|2\d)\)/, alpha);
+        if (key.includes('244, 63, 94')) return key.replace('244, 63, 94', '190, 18, 60').replace(/,\s*0\.(1\d|2\d)\)/, alpha);
+        if (key.includes('245, 158, 11')) return key.replace('245, 158, 11', '180, 83, 9').replace(/,\s*0\.(1\d|2\d)\)/, alpha);
+        if (key.includes('16, 185, 129')) return key.replace('16, 185, 129', '21, 128, 61').replace(/,\s*0\.(1\d|2\d)\)/, alpha);
+        if (key.includes('148, 163, 184') || key.includes('100, 116, 139')) return 'rgba(113, 113, 122, 0.42)';
+      }
+      return val;
+    }
+
+    if (DARK_CANVAS_MAP[key]) return DARK_CANVAS_MAP[key];
+    if (key.startsWith('rgba(') && key.includes('7, 11, 20')) {
+      return 'rgba(17, 19, 23, 0)';
+    }
+    return val;
+  }
+
+  function patchCanvasForTheme() {
+    if (canvasPatched || typeof window.CanvasRenderingContext2D === 'undefined') return;
+    canvasPatched = true;
+    try {
+      const proto = window.CanvasRenderingContext2D.prototype;
+      const fillDesc = Object.getOwnPropertyDescriptor(proto, 'fillStyle');
+      const strokeDesc = Object.getOwnPropertyDescriptor(proto, 'strokeStyle');
+      const blurDesc = Object.getOwnPropertyDescriptor(proto, 'shadowBlur');
+
+      if (fillDesc && fillDesc.set && fillDesc.get) {
+        Object.defineProperty(proto, 'fillStyle', {
+          configurable: true,
+          get() { return fillDesc.get.call(this); },
+          set(v) { fillDesc.set.call(this, mapCanvasColor(v, false)); }
+        });
+      }
+      if (strokeDesc && strokeDesc.set && strokeDesc.get) {
+        Object.defineProperty(proto, 'strokeStyle', {
+          configurable: true,
+          get() { return strokeDesc.get.call(this); },
+          set(v) { strokeDesc.set.call(this, mapCanvasColor(v, false)); }
+        });
+      }
+      if (blurDesc && blurDesc.set && blurDesc.get) {
+        Object.defineProperty(proto, 'shadowBlur', {
+          configurable: true,
+          get() { return blurDesc.get.call(this); },
+          set() { blurDesc.set.call(this, 0); }
+        });
+      }
+      if (typeof window.CanvasGradient !== 'undefined' && window.CanvasGradient.prototype.addColorStop) {
+        const origAdd = window.CanvasGradient.prototype.addColorStop;
+        window.CanvasGradient.prototype.addColorStop = function (offset, color) {
+          return origAdd.call(this, offset, mapCanvasColor(color, true));
+        };
+      }
+    } catch (_) {
+      // Ignore if environment restricts prototype descriptors
+    }
+  }
+
+  function ensureThemeStylesheet() {
+    if (typeof document === 'undefined' || !document.head) return;
+    if (document.getElementById('hdht-theme-css') || document.querySelector('link[href*="assets/theme.css"]')) return;
+    let cssHref = 'assets/theme.css';
+    const scripts = document.getElementsByTagName('script');
+    for (let i = 0; i < scripts.length; i++) {
+      const src = scripts[i].getAttribute('src') || '';
+      if (src.includes('assets/modules.js')) {
+        cssHref = src.replace('assets/modules.js', 'assets/theme.css');
+        break;
+      }
+    }
+    const link = document.createElement('link');
+    link.id = 'hdht-theme-css';
+    link.rel = 'stylesheet';
+    link.href = cssHref;
+    document.head.appendChild(link);
+  }
+
+  function readSavedTheme() {
+    try {
+      const saved = window.localStorage.getItem(THEME_KEY);
+      if (saved === 'light' || saved === 'dark') return saved;
+    } catch (_) {
+      // Ignore storage errors
+    }
+    return 'light';
+  }
+
+  function updateThemeToggleButtons() {
+    const isDark = currentTheme === 'dark';
+    document.querySelectorAll('[data-hdht-theme-toggle]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+      btn.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+      btn.title = isDark ? 'Switch to light mode' : 'Switch to dark mode';
+      btn.innerHTML = isDark
+        ? '<i data-lucide="sun" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Light</span>'
+        : '<i data-lucide="moon" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Dark</span>';
+    });
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      window.lucide.createIcons();
+    }
+  }
+
+  function applyTheme(mode, persist) {
+    currentTheme = mode === 'dark' ? 'dark' : 'light';
+    if (typeof document !== 'undefined' && document.documentElement) {
+      document.documentElement.setAttribute('data-theme', currentTheme);
+      document.documentElement.classList.toggle('dark', currentTheme === 'dark');
+    }
+    if (persist) {
+      try { window.localStorage.setItem(THEME_KEY, currentTheme); } catch (_) {}
+    }
+    updateThemeToggleButtons();
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+      try {
+        window.dispatchEvent(new CustomEvent('hdht-theme-change', { detail: { theme: currentTheme } }));
+        window.dispatchEvent(new Event('resize'));
+      } catch (_) {}
+    }
+  }
+
+  function injectModuleThemeToggle() {
+    if (typeof document === 'undefined') return;
+    if (document.body) document.body.classList.add('hdht-module');
+    const quizBtn = document.getElementById('btn-open-quiz');
+    if (!quizBtn || !quizBtn.parentElement) return;
+    if (document.getElementById('btn-theme-toggle')) {
+      updateThemeToggleButtons();
+      return;
+    }
+    const btn = document.createElement('button');
+    btn.id = 'btn-theme-toggle';
+    btn.type = 'button';
+    btn.setAttribute('data-hdht-theme-toggle', 'true');
+    btn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer';
+    btn.addEventListener('click', () => HDHTTheme.toggle());
+    quizBtn.parentElement.insertBefore(btn, quizBtn);
+    updateThemeToggleButtons();
+  }
+
+  const HDHTTheme = {
+    get: () => currentTheme,
+    set: (mode) => applyTheme(mode, true),
+    toggle: () => applyTheme(currentTheme === 'dark' ? 'light' : 'dark', true),
+    bindToggle: (el) => {
+      if (!el) return;
+      el.setAttribute('data-hdht-theme-toggle', 'true');
+      el.addEventListener('click', () => HDHTTheme.toggle());
+      updateThemeToggleButtons();
+    }
+  };
+
+  // Boot theme immediately when modules.js loads (eliminates dark flash)
+  ensureThemeStylesheet();
+  patchCanvasForTheme();
+  applyTheme(readSavedTheme(), false);
+
+  const origInitModuleNav = initModuleNav;
+  function initModuleNavWithTheme(currentModuleId, rootPrefix) {
+    origInitModuleNav(currentModuleId, rootPrefix);
+    injectModuleThemeToggle();
+  }
+
   window.HDHT_MODULES = MODULES;
   window.HDHTProgress = Progress;
-  window.initModuleNav = initModuleNav;
+  window.HDHTTheme = HDHTTheme;
+  window.initModuleNav = initModuleNavWithTheme;
   window.initSimPauseController = initSimPauseController;
 })();
+
 

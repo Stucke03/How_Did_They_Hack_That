@@ -3,788 +3,586 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>How Did They Hack That? — Interactive Cybersecurity Attack &amp; Defense Labs</title>
-  <meta name="description" content="Explore interactive 7-stage cybersecurity learning modules covering DDoS, SQL Injection, XSS, Phishing, Man-in-the-Middle, and Ransomware with live simulations and defense labs." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <title>How Did They Hack That? — Interactive Cybersecurity Field Guide</title>
+  <meta name="description" content="Interactive visual walkthroughs of foundational cyberattack mechanics and high-profile real-world security incidents, including how defenders responded." />
+  <link rel="stylesheet" href="assets/theme.css" />
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <style>
-    :root {
-      --bg-base: #070b14;
-      --bg-elevated: #0d1424;
-      --bg-surface: #121c30;
-      --bg-surface-hover: #17233b;
-      --border-subtle: rgba(148, 163, 184, 0.14);
-      --border-strong: rgba(148, 163, 184, 0.26);
-      --text-primary: #f1f5f9;
-      --text-secondary: #94a3b8;
-      --text-muted: #64748b;
-      --accent-sky: #38bdf8;
-      --accent-amber: #f59e0b;
-      --accent-rose: #fb7185;
-      --accent-emerald: #34d399;
-      --radius-sm: 8px;
-      --radius-md: 12px;
-      --radius-lg: 16px;
-      --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    }
-
     *, *::before, *::after { box-sizing: border-box; }
 
-    html, body {
+    body {
       margin: 0;
       padding: 0;
-      min-height: 100%;
-      background-color: var(--bg-base);
-      background-image:
-        radial-gradient(ellipse 80% 50% at 50% -12%, rgba(56, 189, 248, 0.09), transparent 65%),
-        radial-gradient(ellipse 50% 40% at 90% 10%, rgba(245, 158, 11, 0.05), transparent 60%);
-      color: var(--text-primary);
-      font-family: var(--font-sans);
-      line-height: 1.5;
-      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.55;
     }
 
     a { color: inherit; text-decoration: none; }
 
-    .container {
+    .wrap {
       width: 100%;
-      max-width: 1180px;
+      max-width: 1060px;
       margin: 0 auto;
-      padding: 0 20px;
+      padding: 0 24px;
     }
 
-    /* Header */
-    .site-header {
+    /* Top Masthead Navigation */
+    .topbar {
       position: sticky;
       top: 0;
       z-index: 30;
-      background: rgba(7, 11, 20, 0.86);
-      backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-hairline);
     }
 
-    .header-inner {
-      height: 62px;
+    .topbar-inner {
+      height: 58px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 16px;
     }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 600;
-      font-size: 15px;
-      letter-spacing: -0.01em;
-    }
-
-    .brand-icon {
-      width: 34px;
-      height: 34px;
-      border-radius: 9px;
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid rgba(56, 189, 248, 0.28);
+    .wordmark {
       display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--accent-sky);
-      flex-shrink: 0;
-    }
-
-    .header-actions {
-      display: flex;
-      align-items: center;
+      align-items: baseline;
       gap: 10px;
     }
 
-    .progress-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 12px;
-      border-radius: 999px;
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-subtle);
-      font-family: var(--font-mono);
-      font-size: 12px;
-      color: var(--text-secondary);
-    }
-
-    .progress-pill strong {
-      color: var(--accent-emerald);
-      font-weight: 600;
-    }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      padding: 8px 14px;
-      border-radius: var(--radius-sm);
-      font-family: var(--font-sans);
-      font-size: 13px;
-      font-weight: 500;
-      cursor: pointer;
-      border: 1px solid transparent;
-      transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease, color 0.16s ease;
-    }
-
-    .btn-primary {
-      background: var(--accent-sky);
-      color: #06101f;
-      font-weight: 600;
-    }
-
-    .btn-primary:hover {
-      background: #7dd3fc;
-      transform: translateY(-1px);
-    }
-
-    .btn-ghost {
-      background: var(--bg-elevated);
-      border-color: var(--border-subtle);
-      color: var(--text-secondary);
-    }
-
-    .btn-ghost:hover {
-      background: var(--bg-surface);
-      border-color: var(--border-strong);
-      color: var(--text-primary);
-    }
-
-    /* Hero */
-    .hero {
-      padding: 46px 0 28px;
-    }
-
-    .hero-grid {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 24px;
-    }
-
-    .hero-copy {
-      max-width: 680px;
-    }
-
-    .hero-eyebrow {
-      font-family: var(--font-mono);
-      font-size: 12px;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--accent-sky);
-      margin: 0 0 10px;
-    }
-
-    .hero h1 {
-      margin: 0 0 12px;
-      font-size: clamp(28px, 4vw, 42px);
+    .wordmark-title {
+      font-family: var(--font-serif);
       font-weight: 700;
-      letter-spacing: -0.03em;
-      line-height: 1.12;
-      color: #f8fafc;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+      color: var(--ink-primary);
     }
 
-    .hero p {
-      margin: 0;
-      font-size: 16px;
-      line-height: 1.65;
-      color: var(--text-secondary);
-    }
-
-    .hero-stats {
-      display: flex;
-      align-items: center;
-      gap: 22px;
-      padding: 14px 18px;
-      border-radius: var(--radius-md);
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-subtle);
-    }
-
-    .stat-item {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    .stat-value {
+    .wordmark-sub {
       font-family: var(--font-mono);
-      font-size: 20px;
-      font-weight: 600;
-      color: var(--text-primary);
-    }
-
-    .stat-label {
       font-size: 11px;
       text-transform: uppercase;
       letter-spacing: 0.06em;
-      color: var(--text-muted);
+      color: var(--ink-muted);
     }
 
-    .stat-divider {
-      width: 1px;
-      height: 30px;
-      background: var(--border-subtle);
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
     }
 
-    /* Filter Toolbar */
-    .toolbar {
+    .completion-readout {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+      margin-right: 4px;
+    }
+
+    .completion-readout strong {
+      color: var(--ink-primary);
+      font-weight: 600;
+    }
+
+    .ui-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 6px;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 500;
+      background: var(--bg-surface);
+      color: var(--ink-primary);
+      border: 1px solid var(--border-hairline);
+      cursor: pointer;
+      transition: background-color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .ui-btn:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+
+    .ui-btn svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    /* Editorial Intro */
+    .intro {
+      padding: 52px 0 28px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .intro h1 {
+      margin: 0 0 14px;
+      font-family: var(--font-serif);
+      font-weight: 600;
+      font-size: clamp(32px, 4.4vw, 46px);
+      line-height: 1.1;
+      letter-spacing: -0.025em;
+      color: var(--ink-primary);
+      max-width: 720px;
+    }
+
+    .intro-lead {
+      margin: 0;
+      font-size: 16px;
+      line-height: 1.65;
+      color: var(--ink-secondary);
+      max-width: 650px;
+    }
+
+    .intro-meta {
+      margin-top: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 18px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .intro-meta a {
+      color: var(--accent-editorial);
+      font-weight: 500;
+      border-bottom: 1px solid transparent;
+    }
+
+    .intro-meta a:hover {
+      border-bottom-color: var(--accent-editorial);
+    }
+
+    /* Filter & Search Bar */
+    .filter-bar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 14px;
-      padding: 18px 0 22px;
+      padding: 18px 0 28px;
     }
 
-    .filter-group {
+    .tabs {
       display: flex;
       flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
+      gap: 4px;
     }
 
-    .filter-tab {
-      padding: 7px 14px;
-      border-radius: 999px;
+    .tab-btn {
+      padding: 6px 12px;
+      border-radius: 5px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-muted);
       font-family: var(--font-sans);
       font-size: 13px;
       font-weight: 500;
-      background: var(--bg-elevated);
-      color: var(--text-secondary);
-      border: 1px solid var(--border-subtle);
       cursor: pointer;
-      transition: all 0.16s ease;
+      transition: color 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
     }
 
-    .filter-tab:hover {
-      color: var(--text-primary);
+    .tab-btn:hover {
+      color: var(--ink-primary);
+      background: var(--bg-recessed);
+    }
+
+    .tab-btn[aria-pressed="true"] {
+      color: var(--ink-primary);
+      background: var(--bg-surface);
       border-color: var(--border-strong);
+      font-weight: 600;
     }
 
-    .filter-tab[aria-pressed="true"] {
-      background: rgba(56, 189, 248, 0.14);
-      color: #bae6fd;
-      border-color: rgba(56, 189, 248, 0.35);
-    }
-
-    .search-wrap {
+    .search-box {
       position: relative;
-      min-width: 240px;
-      flex: 0 1 300px;
+      width: 100%;
+      max-width: 270px;
     }
 
-    .search-wrap svg {
+    .search-box svg {
       position: absolute;
-      left: 12px;
+      left: 10px;
       top: 50%;
       transform: translateY(-50%);
-      width: 15px;
-      height: 15px;
-      color: var(--text-muted);
+      width: 14px;
+      height: 14px;
+      color: var(--ink-faint);
       pointer-events: none;
     }
 
     .search-input {
       width: 100%;
-      padding: 8px 12px 8px 36px;
-      border-radius: var(--radius-sm);
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-primary);
+      padding: 7px 10px 7px 32px;
+      border-radius: 6px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+      color: var(--ink-primary);
       font-family: var(--font-sans);
       font-size: 13px;
       outline: none;
-      transition: border-color 0.16s ease;
+      transition: border-color 0.14s ease;
     }
 
-    .search-input::placeholder { color: var(--text-muted); }
-    .search-input:focus { border-color: rgba(56, 189, 248, 0.45); }
+    .search-input::placeholder { color: var(--ink-faint); }
+    .search-input:focus { border-color: var(--ink-primary); }
 
-    /* Module Cards Grid */
-    .module-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 18px;
+    /* Sections */
+    .part-section {
+      margin-bottom: 52px;
     }
 
-    @media (max-width: 980px) {
-      .module-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-
-    @media (max-width: 640px) {
-      .module-grid { grid-template-columns: 1fr; }
-      .hero { padding: 30px 0 20px; }
-      .progress-pill span.hide-sm { display: none; }
-    }
-
-    .module-card {
-      position: relative;
+    .part-head {
       display: flex;
-      flex-direction: column;
-      background: linear-gradient(180deg, rgba(18, 28, 48, 0.85) 0%, rgba(13, 20, 36, 0.95) 100%);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-lg);
-      padding: 22px;
-      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
-    }
-
-    .module-card:hover {
-      transform: translateY(-3px);
-      border-color: var(--border-strong);
-      box-shadow: 0 18px 36px -14px rgba(0, 0, 0, 0.6);
-    }
-
-    .card-top {
-      display: flex;
-      align-items: flex-start;
+      flex-wrap: wrap;
+      align-items: baseline;
       justify-content: space-between;
-      gap: 12px;
+      gap: 8px 16px;
       margin-bottom: 16px;
     }
 
-    .card-icon {
-      width: 40px;
-      height: 40px;
-      border-radius: 10px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      border: 1px solid transparent;
-    }
-
-    .card-icon.sky { background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.25); color: var(--accent-sky); }
-    .card-icon.amber { background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.25); color: var(--accent-amber); }
-    .card-icon.rose { background: rgba(251, 113, 133, 0.12); border-color: rgba(251, 113, 133, 0.25); color: var(--accent-rose); }
-    .card-icon.emerald { background: rgba(52, 211, 153, 0.12); border-color: rgba(52, 211, 153, 0.25); color: var(--accent-emerald); }
-
-    .card-meta-right {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 4px;
-    }
-
-    .module-num {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--text-muted);
-    }
-
-    .cia-tag {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--text-secondary);
-      padding: 2px 8px;
-      border-radius: 6px;
-      background: rgba(15, 23, 42, 0.9);
-      border: 1px solid var(--border-subtle);
-    }
-
-    .card-category {
+    .part-kicker {
       font-family: var(--font-mono);
       font-size: 11px;
       text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--text-muted);
-      margin-bottom: 4px;
+      letter-spacing: 0.08em;
+      color: var(--accent-editorial);
+      margin-right: 10px;
     }
 
-    .card-title {
+    .part-head h2 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 23px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--ink-primary);
+      display: inline;
+    }
+
+    .part-desc {
+      margin: 6px 0 0;
+      font-size: 14px;
+      color: var(--ink-muted);
+      width: 100%;
+    }
+
+    /* PART I: Fundamentals 2-Column Editorial Syllabus */
+    .syllabus-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      border-top: 1px solid var(--border-strong);
+      border-left: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+    }
+
+    @media (max-width: 760px) {
+      .syllabus-grid { grid-template-columns: 1fr; }
+    }
+
+    .syllabus-item {
+      display: flex;
+      flex-direction: column;
+      padding: 22px 24px;
+      border-right: 1px solid var(--border-hairline);
+      border-bottom: 1px solid var(--border-hairline);
+      transition: background-color 0.14s ease;
+    }
+
+    .syllabus-item:hover {
+      background: var(--bg-subtle);
+    }
+
+    .syllabus-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .syllabus-num {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+
+    .syllabus-cat {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .syllabus-title {
       margin: 0 0 8px;
-      font-size: 18px;
+      font-family: var(--font-serif);
+      font-size: 20px;
       font-weight: 600;
       letter-spacing: -0.015em;
-      color: #f8fafc;
+      color: var(--ink-primary);
     }
 
-    .card-summary {
-      margin: 0 0 16px;
+    .syllabus-summary {
+      margin: 0 0 14px;
       font-size: 13.5px;
       line-height: 1.6;
-      color: var(--text-secondary);
+      color: var(--ink-secondary);
       flex: 1;
     }
 
-    .topic-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 18px;
-    }
-
-    .topic-chip {
+    .syllabus-topics {
       font-family: var(--font-mono);
-      font-size: 11px;
-      color: #cbd5e1;
-      background: rgba(7, 11, 20, 0.72);
-      border: 1px solid var(--border-subtle);
-      padding: 3px 8px;
-      border-radius: 6px;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      margin-bottom: 16px;
     }
 
-    .card-footer {
-      padding-top: 14px;
-      border-top: 1px solid var(--border-subtle);
+    .syllabus-foot {
       display: flex;
       align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-subtle);
+      font-size: 12.5px;
+    }
+
+    .status-text {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    .status-text.passed {
+      color: var(--sem-ok);
+      font-weight: 600;
+    }
+
+    .open-link {
+      font-weight: 600;
+      color: var(--ink-primary);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .syllabus-item:hover .open-link,
+    .dossier-row:hover .open-link {
+      color: var(--accent-editorial);
+    }
+
+    /* PART II: Real-World Cyber Attacks Forensic Dossier List */
+    .dossier-list {
+      border-top: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      border-left: 1px solid var(--border-hairline);
+      border-right: 1px solid var(--border-hairline);
+    }
+
+    .dossier-row {
+      display: grid;
+      grid-template-columns: 108px minmax(0, 1fr) 210px;
+      gap: 18px 24px;
+      align-items: start;
+      padding: 22px 24px;
+      border-bottom: 1px solid var(--border-hairline);
+      transition: background-color 0.14s ease;
+    }
+
+    .dossier-row:hover {
+      background: var(--bg-subtle);
+    }
+
+    @media (max-width: 820px) {
+      .dossier-row {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+    }
+
+    .dossier-date {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .dossier-year {
+      font-family: var(--font-serif);
+      font-size: 26px;
+      font-weight: 600;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      color: var(--ink-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .dossier-code {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .dossier-type {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent-editorial);
+      margin-bottom: 4px;
+    }
+
+    .dossier-title {
+      margin: 0 0 6px;
+      font-family: var(--font-serif);
+      font-size: 21px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--ink-primary);
+    }
+
+    .dossier-summary {
+      margin: 0 0 10px;
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: var(--ink-secondary);
+    }
+
+    .dossier-topics {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    .dossier-aside {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      height: 100%;
+      text-align: right;
+    }
+
+    @media (max-width: 820px) {
+      .dossier-aside {
+        flex-direction: row;
+        align-items: center;
+        text-align: left;
+        padding-top: 10px;
+        border-top: 1px solid var(--border-subtle);
+      }
+    }
+
+    .dossier-impact {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--sem-danger);
+      background: var(--sem-danger-bg);
+      border: 1px solid var(--sem-danger-border);
+      padding: 3px 8px;
+      border-radius: 4px;
+    }
+
+    .empty-msg {
+      padding: 40px 20px;
+      text-align: center;
+      border: 1px dashed var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--ink-muted);
+      font-size: 14px;
+    }
+
+    /* Colophon Footer */
+    .colophon {
+      margin-top: auto;
+      padding: 24px 0 36px;
+      border-top: 1px solid var(--border-hairline);
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       gap: 10px;
     }
 
-    .card-progress {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      min-width: 110px;
+    @media (max-width: 600px) {
+      .wordmark-sub, .hide-xs { display: none; }
+      .intro { padding: 34px 0 22px; }
     }
-
-    .card-progress-text {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--text-secondary);
-    }
-
-    .card-progress-text.done {
-      color: var(--accent-emerald);
-      font-weight: 500;
-    }
-
-    .mini-track {
-      height: 4px;
-      width: 100%;
-      background: rgba(148, 163, 184, 0.14);
-      border-radius: 999px;
-      overflow: hidden;
-    }
-
-    .mini-fill {
-      height: 100%;
-      border-radius: 999px;
-      background: var(--accent-sky);
-      transition: width 0.25s ease;
-    }
-
-    .mini-fill.done { background: var(--accent-emerald); }
-
-    .launch-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 8px 13px;
-      border-radius: var(--radius-sm);
-      font-size: 13px;
-      font-weight: 600;
-      background: rgba(56, 189, 248, 0.12);
-      color: #bae6fd;
-      border: 1px solid rgba(56, 189, 248, 0.26);
-      transition: background-color 0.16s ease, color 0.16s ease;
-    }
-
-    .module-card:hover .launch-link {
-      background: var(--accent-sky);
-      color: #06101f;
-      border-color: var(--accent-sky);
-    }
-
-    .empty-state {
-      grid-column: 1 / -1;
-      text-align: center;
-      padding: 48px 20px;
-      border-radius: var(--radius-lg);
-      background: var(--bg-elevated);
-      border: 1px dashed var(--border-strong);
-      color: var(--text-secondary);
-      font-size: 14px;
-    }
-
-    /* Section Headings */
-    .catalog-section {
-      margin-bottom: 40px;
-    }
-
-    .catalog-section:last-of-type {
-      margin-bottom: 0;
-    }
-
-    .section-head {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 18px;
-      padding-bottom: 12px;
-      border-bottom: 1px solid var(--border-subtle);
-    }
-
-    .section-head h2 {
-      margin: 0 0 4px;
-      font-size: 20px;
-      font-weight: 650;
-      letter-spacing: -0.02em;
-      color: #f8fafc;
-    }
-
-    .section-head p {
-      margin: 0;
-      font-size: 13.5px;
-      color: var(--text-secondary);
-    }
-
-    .section-count {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--text-muted);
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-subtle);
-    }
-
-    .incident-impact-tag {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: #fecdd3;
-      padding: 2px 8px;
-      border-radius: 6px;
-      background: rgba(244, 63, 94, 0.14);
-      border: 1px solid rgba(244, 63, 94, 0.3);
-    }
-
-    .module-card.is-incident .launch-link {
-      background: rgba(251, 113, 133, 0.14);
-      color: #fecdd3;
-      border-color: rgba(251, 113, 133, 0.32);
-    }
-
-    .module-card.is-incident:hover .launch-link {
-      background: var(--accent-rose);
-      color: #090d16;
-      border-color: var(--accent-rose);
-    }
-
-    /* How It Works Strip */
-    .methodology {
-      margin-top: 44px;
-      padding: 26px;
-      border-radius: var(--radius-lg);
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-subtle);
-    }
-
-    .methodology-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 18px;
-      gap: 12px;
-    }
-
-    .methodology-head h2 {
-      margin: 0;
-      font-size: 16px;
-      font-weight: 600;
-      letter-spacing: -0.01em;
-    }
-
-    .methodology-head span {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-    }
-
-    .method-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 20px;
-    }
-
-    @media (max-width: 760px) {
-      .method-grid { grid-template-columns: 1fr; }
-    }
-
-    .method-item {
-      display: flex;
-      align-items: flex-start;
-      gap: 12px;
-    }
-
-    .method-step {
-      font-family: var(--font-mono);
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--accent-sky);
-      background: rgba(56, 189, 248, 0.1);
-      border: 1px solid rgba(56, 189, 248, 0.22);
-      border-radius: 8px;
-      padding: 5px 8px;
-      flex-shrink: 0;
-    }
-
-    .method-item h3 {
-      margin: 0 0 4px;
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--text-primary);
-    }
-
-    .method-item p {
-      margin: 0;
-      font-size: 13px;
-      line-height: 1.55;
-      color: var(--text-secondary);
-    }
-
-    /* Footer */
-    .site-footer {
-      margin-top: 40px;
-      padding: 22px 0 34px;
-      border-top: 1px solid var(--border-subtle);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      font-size: 12px;
-      color: var(--text-muted);
-    }
-
-    .site-footer a {
-      color: var(--text-secondary);
-      transition: color 0.15s ease;
-    }
-
-    .site-footer a:hover { color: var(--accent-sky); }
   </style>
 </head>
 <body>
 
   <script src="assets/modules.js"></script>
 
-  <header class="site-header">
-    <div class="container header-inner">
-      <a href="index.html" class="brand">
-        <span class="brand-icon"><i data-lucide="shield-check" style="width:18px;height:18px;"></i></span>
-        <span>How Did They Hack That?</span>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a href="index.html" class="wordmark">
+        <span class="wordmark-title">How Did They Hack That?</span>
+        <span class="wordmark-sub">Security Field Guide</span>
       </a>
 
-      <div class="header-actions">
-        <div class="progress-pill" aria-live="polite">
-          <i data-lucide="award" style="width:14px;height:14px;color:var(--accent-emerald);"></i>
-          <span><strong id="completed-count">0 / 6</strong> <span class="hide-sm">Labs Passed</span></span>
-        </div>
-        <button id="btn-reset-progress" type="button" class="btn btn-ghost" style="display:none;" title="Clear saved local progress">
-          <i data-lucide="rotate-ccw" style="width:14px;height:14px;"></i>
-          <span>Reset</span>
+      <div class="topbar-right">
+        <span class="completion-readout" aria-live="polite">
+          <strong id="completed-count">0 / 11</strong> <span class="hide-xs">completed</span>
+        </span>
+        <button id="btn-reset-progress" type="button" class="ui-btn" style="display:none;" title="Clear local progress">
+          <i data-lucide="rotate-ccw"></i>
+          <span class="hide-xs">Reset</span>
         </button>
-        <a id="btn-continue-next" href="ddos_anatomy_interactive_educational_slide_deck.html" class="btn btn-primary">
-          <span id="continue-label">Start Lab 01</span>
-          <i data-lucide="arrow-right" style="width:14px;height:14px;"></i>
-        </a>
+        <button id="btn-theme-toggle" type="button" class="ui-btn" data-hdht-theme-toggle="true" aria-label="Toggle color theme">
+          <i data-lucide="moon"></i>
+          <span class="hide-xs">Dark</span>
+        </button>
       </div>
     </div>
   </header>
 
-  <main class="container">
-    <section class="hero">
-      <div class="hero-grid">
-        <div class="hero-copy">
-          <p class="hero-eyebrow">Interactive Cybersecurity Learning Suite</p>
-          <h1>How Did They Hack That?</h1>
-          <p>
-            Explore both foundational attack mechanics and historical real-world cyber incidents. Each module pairs
-            a live animated topology with synthetic telemetry, hands-on lab controls, and defensive response walkthroughs.
-          </p>
-        </div>
-
-        <div class="hero-stats" aria-label="Curriculum overview">
-          <div class="stat-item">
-            <span class="stat-value" id="stat-modules">7</span>
-            <span class="stat-label">Modules</span>
-          </div>
-          <div class="stat-divider"></div>
-          <div class="stat-item">
-            <span class="stat-value" id="stat-steps">50</span>
-            <span class="stat-label">Interactive Steps</span>
-          </div>
-          <div class="stat-divider"></div>
-          <div class="stat-item">
-            <span class="stat-value" id="stat-quizzes">21</span>
-            <span class="stat-label">Quiz Checks</span>
-          </div>
-        </div>
+  <main class="wrap">
+    <section class="intro">
+      <h1>How real cyberattacks actually unfold.</h1>
+      <p class="intro-lead">
+        Interactive, step-by-step technical diagrams covering foundational attack mechanics and
+        high-profile historical breaches—from initial entry to real-world incident response and defense.
+      </p>
+      <div class="intro-meta">
+        <span id="meta-counts">11 interactive modules · 82 steps</span>
+        <span>·</span>
+        <span>All simulations run locally with synthetic telemetry</span>
+        <span>·</span>
+        <a id="btn-continue-next" href="ddos_anatomy_interactive_educational_slide_deck.html">Continue with DDoS →</a>
       </div>
     </section>
 
-    <section aria-label="Filter modules">
-      <div class="toolbar">
-        <div class="filter-group" id="category-filters" role="group" aria-label="Filter by category">
-          <button type="button" class="filter-tab" data-cat="All" aria-pressed="true" id="tab-all">All Modules</button>
-          <button type="button" class="filter-tab" data-cat="Real-World Incident" aria-pressed="false">Real-World Attacks</button>
-          <button type="button" class="filter-tab" data-cat="Network" aria-pressed="false">Network</button>
-          <button type="button" class="filter-tab" data-cat="Web Application" aria-pressed="false">Web Application</button>
-          <button type="button" class="filter-tab" data-cat="Human & Endpoint" aria-pressed="false">Human &amp; Endpoint</button>
-        </div>
+    <section class="filter-bar" aria-label="Filter modules">
+      <div class="tabs" id="category-filters" role="group" aria-label="Filter by category">
+        <button type="button" class="tab-btn" data-cat="All" aria-pressed="true" id="tab-all">All</button>
+        <button type="button" class="tab-btn" data-cat="Real-World Incident" aria-pressed="false">Real-World Cases</button>
+        <button type="button" class="tab-btn" data-cat="Network" aria-pressed="false">Network</button>
+        <button type="button" class="tab-btn" data-cat="Web Application" aria-pressed="false">Web App</button>
+        <button type="button" class="tab-btn" data-cat="Human & Endpoint" aria-pressed="false">Human &amp; Endpoint</button>
+      </div>
 
-        <div class="search-wrap">
-          <i data-lucide="search"></i>
-          <input id="module-search" type="search" class="search-input" placeholder="Search attack, incident, or defense..." aria-label="Search modules" />
-        </div>
+      <div class="search-box">
+        <i data-lucide="search"></i>
+        <input id="module-search" type="search" class="search-input" placeholder="Filter by attack, CVE, or incident..." aria-label="Search modules" />
       </div>
     </section>
 
-    <div id="catalog-sections" aria-label="Learning module sections"></div>
-
-    <section class="methodology" aria-label="How each interactive lab works">
-      <div class="methodology-head">
-        <h2>Consistent Multi-Stage Flow Across Every Module</h2>
-        <span>Baseline → Exploit → Response &amp; Defense</span>
-      </div>
-      <div class="method-grid">
-        <div class="method-item">
-          <span class="method-step">01</span>
-          <div>
-            <h3>Watch Live Topology &amp; Telemetry</h3>
-            <p>Every lab starts with healthy baseline operations, then animates packets, queries, or worm propagation—with a Pause button whenever you want to read quietly.</p>
-          </div>
-        </div>
-        <div class="method-item">
-          <span class="method-step">02</span>
-          <div>
-            <h3>Experiment with Lab Controls</h3>
-            <p>Adjust attack vectors, payloads, and intensity while inspecting dynamic SQL, DOM, ARP, email, EDR, and forensic logs on each slide.</p>
-          </div>
-        </div>
-        <div class="method-item">
-          <span class="method-step">03</span>
-          <div>
-            <h3>Incident Response, Defense &amp; Quiz</h3>
-            <p>Real-world case studies include how defenders actually responded in the field alongside toggleable modern mitigations and a knowledge check quiz.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <footer class="site-footer">
-      <span>Educational simulations only — all traffic, payloads, and telemetry are synthetic and run locally in your browser.</span>
-      <span>Use the in-lab <strong>Modules</strong> menu inside any deck to swap modules at any time.</span>
-    </footer>
+    <div id="catalog-sections"></div>
   </main>
+
+  <footer class="wrap colophon">
+    <span>For defensive cybersecurity education only. No real network scanning or live exploits are performed.</span>
+    <span>Tip: Use <strong>← / →</strong> keys to navigate steps, or <strong>Pause</strong> inside any lab to read without animation.</span>
+  </footer>
 
   <script>
     (function () {
@@ -795,125 +593,135 @@
       const sectionsEl = document.getElementById('catalog-sections');
       const completedEl = document.getElementById('completed-count');
       const continueBtn = document.getElementById('btn-continue-next');
-      const continueLabel = document.getElementById('continue-label');
       const resetBtn = document.getElementById('btn-reset-progress');
+      const metaCounts = document.getElementById('meta-counts');
+      const themeBtn = document.getElementById('btn-theme-toggle');
 
-      const SECTION_META = [
-        {
-          key: 'fundamentals',
-          title: 'Attack Anatomy Fundamentals',
-          subtitle: 'Interactive 7-step labs explaining how common network, web, identity, and endpoint attacks work and how to stop them.'
-        },
-        {
-          key: 'incidents',
-          title: 'Real-World Cyber Attacks',
-          subtitle: 'Forensic case studies of major historical cyber incidents—covering both the attackers’ kill chain and how defenders actually responded.'
-        }
-      ];
-
-      function updateStats() {
-        const totalModules = modules.length;
-        const totalSteps = modules.reduce((sum, m) => sum + (m.steps || 7), 0);
-        const totalQuizzes = totalModules * 3;
-        const sm = document.getElementById('stat-modules');
-        const ss = document.getElementById('stat-steps');
-        const sq = document.getElementById('stat-quizzes');
+      function updateMeta() {
+        const total = modules.length;
+        const steps = modules.reduce((sum, m) => sum + (m.steps || 7), 0);
+        if (metaCounts) metaCounts.textContent = `${total} interactive modules · ${steps} steps`;
         const tabAll = document.getElementById('tab-all');
-        if (sm) sm.textContent = String(totalModules);
-        if (ss) ss.textContent = String(totalSteps);
-        if (sq) sq.textContent = String(totalQuizzes);
-        if (tabAll) tabAll.textContent = `All Modules (${totalModules})`;
+        if (tabAll) tabAll.textContent = `All (${total})`;
       }
 
       function updateHeaderProgress() {
         const progress = window.HDHTProgress ? window.HDHTProgress.getAll() : {};
         let passed = 0;
-        let hasAnyProgress = false;
-        let nextModule = modules[0];
+        let hasAny = false;
 
         for (const m of modules) {
           const p = progress[m.id];
           if (p) {
-            hasAnyProgress = true;
+            hasAny = true;
             if (p.completed) passed++;
           }
         }
 
-        const firstIncomplete = modules.find((m) => !(progress[m.id] && progress[m.id].completed));
-        if (firstIncomplete) {
-          nextModule = firstIncomplete;
-        }
-
+        const nextMod = modules.find((m) => !(progress[m.id] && progress[m.id].completed)) || modules[0];
         completedEl.textContent = `${passed} / ${modules.length}`;
-        resetBtn.style.display = hasAnyProgress ? 'inline-flex' : 'none';
+        resetBtn.style.display = hasAny ? 'inline-flex' : 'none';
 
-        if (nextModule) {
-          continueBtn.href = nextModule.path;
-          const p = progress[nextModule.id];
-          continueLabel.textContent = passed === modules.length
-            ? 'Review Lab 01'
-            : p && p.maxSlide > 0
-              ? `Continue ${nextModule.shortTitle}`
-              : `Start ${nextModule.shortTitle}`;
+        if (nextMod && continueBtn) {
+          continueBtn.href = nextMod.path;
+          const p = progress[nextMod.id];
+          continueBtn.textContent =
+            passed === modules.length
+              ? `Review ${modules[0].shortTitle} →`
+              : p && p.maxSlide > 0
+                ? `Continue ${nextMod.shortTitle} →`
+                : `Start with ${nextMod.shortTitle} →`;
         }
       }
 
-      function renderCard(m, progress) {
+      function formatStatus(m, progress) {
         const p = progress[m.id];
         const maxStep = p ? Math.min(m.steps, (p.maxSlide || 0) + 1) : 0;
         const done = Boolean(p && p.completed);
-        const pct = done ? 100 : Math.round((maxStep / m.steps) * 100);
-        const isIncident = m.section === 'incidents';
-        const statusLabel = done
-          ? `Quiz Passed (${p.quizBest}/${p.quizTotal})`
-          : maxStep > 0
-            ? `Explored ${maxStep} / ${m.steps} steps`
-            : `${m.steps} interactive steps`;
-        const ctaText = done
-          ? (isIncident ? 'Review Case' : 'Review Lab')
-          : maxStep > 0
-            ? 'Continue'
-            : (isIncident ? 'Open Case Study' : 'Launch Lab');
+        if (done) return { text: `Quiz passed (${p.quizBest}/${p.quizTotal})`, passed: true };
+        if (maxStep > 0) return { text: `Step ${maxStep} of ${m.steps}`, passed: false };
+        return { text: `${m.steps} steps`, passed: false };
+      }
 
+      function renderFundamentals(items, progress) {
         return `
-          <article class="module-card ${isIncident ? 'is-incident' : ''}">
-            <div class="card-top">
-              <div class="card-icon ${m.accent}">
-                <i data-lucide="${m.icon}" style="width:20px;height:20px;"></i>
+          <section class="part-section" id="section-fundamentals" aria-labelledby="heading-fundamentals">
+            <div class="part-head">
+              <div>
+                <span class="part-kicker">Part I</span>
+                <h2 id="heading-fundamentals">Attack Anatomy Fundamentals</h2>
               </div>
-              <div class="card-meta-right">
-                <span class="module-num">${isIncident ? `CASE ${m.number} · ${m.year}` : `MODULE ${m.number}`}</span>
-                ${isIncident
-                  ? `<span class="incident-impact-tag">${m.impact}</span>`
-                  : `<span class="cia-tag">${m.cia}</span>`}
-              </div>
+              <p class="part-desc">Core attack patterns broken down from baseline traffic through exploitation and defense in depth.</p>
             </div>
-
-            <div class="card-category">${isIncident ? `${m.attribution} · Incident + Response` : `${m.category} · ${m.difficulty}`}</div>
-            <h3 class="card-title">${m.title}</h3>
-            <p class="card-summary">${m.summary}</p>
-
-            <div class="topic-row">
-              ${m.topics.map((t) => `<span class="topic-chip">${t}</span>`).join('')}
+            <div class="syllabus-grid">
+              ${items.map((m) => {
+                const st = formatStatus(m, progress);
+                return `
+                  <a href="${m.path}" class="syllabus-item module-card">
+                    <div class="syllabus-top">
+                      <span class="syllabus-num">${m.number}</span>
+                      <span class="syllabus-cat">${m.category} · ${m.cia}</span>
+                    </div>
+                    <h3 class="syllabus-title">${m.title}</h3>
+                    <p class="syllabus-summary">${m.summary}</p>
+                    <div class="syllabus-topics">${m.topics.join(' · ')}</div>
+                    <div class="syllabus-foot">
+                      <span class="status-text ${st.passed ? 'passed' : ''}">${st.text}</span>
+                      <span class="open-link">Open lab →</span>
+                    </div>
+                  </a>
+                `;
+              }).join('')}
             </div>
-
-            <div class="card-footer">
-              <div class="card-progress">
-                <span class="card-progress-text ${done ? 'done' : ''}">${statusLabel}</span>
-                <div class="mini-track">
-                  <div class="mini-fill ${done ? 'done' : ''}" style="width:${pct}%;"></div>
-                </div>
-              </div>
-              <a href="${m.path}" class="launch-link" aria-label="${ctaText}: ${m.title}">
-                <span>${ctaText}</span>
-                <i data-lucide="arrow-right" style="width:14px;height:14px;"></i>
-              </a>
-            </div>
-          </article>
+          </section>
         `;
       }
 
-      function renderGrid() {
+      function renderIncidents(items, progress) {
+        return `
+          <section class="part-section" id="section-incidents" aria-labelledby="heading-incidents">
+            <div class="part-head">
+              <div>
+                <span class="part-kicker">Part II</span>
+                <h2 id="heading-incidents">Real-World Cyber Attacks</h2>
+              </div>
+              <p class="part-desc">Forensic case files of major historical breaches—covering both what attackers did and how defenders responded.</p>
+            </div>
+            <div class="dossier-list">
+              ${items.map((m) => {
+                const st = formatStatus(m, progress);
+                return `
+                  <a href="${m.path}" class="dossier-row module-card">
+                    <div class="dossier-date">
+                      <span class="dossier-year">${m.year || ''}</span>
+                      <span class="dossier-code">${m.number}</span>
+                    </div>
+                    <div>
+                      <div class="dossier-type">${m.attribution || m.category}</div>
+                      <h3 class="dossier-title">${m.title}</h3>
+                      <p class="dossier-summary">${m.summary}</p>
+                      <div class="dossier-topics">${m.topics.join(' · ')}</div>
+                    </div>
+                    <div class="dossier-aside">
+                      <span class="dossier-impact">${m.impact || ''}</span>
+                      <div>
+                        <div class="status-text ${st.passed ? 'passed' : ''}" style="margin-bottom:4px;">${st.text}</div>
+                        <span class="open-link">Read case file →</span>
+                      </div>
+                    </div>
+                  </a>
+                `;
+              }).join('')}
+            </div>
+          </section>
+        `;
+      }
+
+      function escapeHtml(str) {
+        return str.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+      }
+
+      function renderCatalog() {
         const progress = window.HDHTProgress ? window.HDHTProgress.getAll() : {};
         const q = searchQuery.trim().toLowerCase();
 
@@ -929,59 +737,45 @@
         });
 
         if (filtered.length === 0) {
-          sectionsEl.innerHTML = `<div class="empty-state">No modules match "<strong>${escapeHtml(searchQuery)}</strong>". Try clearing the filter or searching for DDoS, SQL, XSS, Phishing, MitM, Ransomware, or NotPetya.</div>`;
+          sectionsEl.innerHTML = `<div class="empty-msg">No modules match "<strong>${escapeHtml(searchQuery)}</strong>". Try searching for DDoS, SQL, Stuxnet, Equifax, NotPetya, Colonial, or MGM.</div>`;
           return;
         }
 
-        sectionsEl.innerHTML = SECTION_META.map((sec) => {
-          const items = filtered.filter((m) => (m.section || 'fundamentals') === sec.key);
-          if (items.length === 0) return '';
-          return `
-            <section class="catalog-section" id="section-${sec.key}" aria-labelledby="heading-${sec.key}">
-              <div class="section-head">
-                <div>
-                  <h2 id="heading-${sec.key}">${sec.title}</h2>
-                  <p>${sec.subtitle}</p>
-                </div>
-                <span class="section-count">${items.length} ${items.length === 1 ? 'Module' : 'Modules'}</span>
-              </div>
-              <div class="module-grid">
-                ${items.map((m) => renderCard(m, progress)).join('')}
-              </div>
-            </section>
-          `;
-        }).join('');
+        const fundamentals = filtered.filter((m) => (m.section || 'fundamentals') === 'fundamentals');
+        const incidents = filtered.filter((m) => m.section === 'incidents');
+
+        let html = '';
+        if (fundamentals.length > 0) html += renderFundamentals(fundamentals, progress);
+        if (incidents.length > 0) html += renderIncidents(incidents, progress);
+        sectionsEl.innerHTML = html;
 
         if (window.lucide) window.lucide.createIcons();
       }
 
-      function escapeHtml(str) {
-        return str.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-      }
-
-      document.querySelectorAll('.filter-tab').forEach((btn) => {
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           activeCategory = btn.dataset.cat;
-          document.querySelectorAll('.filter-tab').forEach((b) => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
-          renderGrid();
+          document.querySelectorAll('.tab-btn').forEach((b) => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
+          renderCatalog();
         });
       });
 
       document.getElementById('module-search').addEventListener('input', (e) => {
         searchQuery = e.target.value;
-        renderGrid();
+        renderCatalog();
       });
 
       resetBtn.addEventListener('click', () => {
         if (window.HDHTProgress) window.HDHTProgress.resetAll();
         updateHeaderProgress();
-        renderGrid();
+        renderCatalog();
       });
 
       window.addEventListener('DOMContentLoaded', () => {
-        updateStats();
+        if (window.HDHTTheme && themeBtn) window.HDHTTheme.bindToggle(themeBtn);
+        updateMeta();
         updateHeaderProgress();
-        renderGrid();
+        renderCatalog();
         if (window.lucide) window.lucide.createIcons();
       });
     })();
