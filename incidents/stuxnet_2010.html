@@ -496,15 +496,15 @@
       ctx.strokeStyle = idx === 7 && state.hardening.usbKiosk ? '#10B981' : 'rgba(148, 163, 184, 0.35)';
       ctx.lineWidth = idx === 7 && state.hardening.usbKiosk ? 3 : 1.8;
       ctx.setLineDash([6, 6]);
-      ctx.beginPath(); ctx.moveTo(p.airgap.x, ch * 0.14); ctx.lineTo(p.airgap.x, ch * 0.88); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(p.airgap.x, ch * 0.16); ctx.lineTo(p.airgap.x, ch * 0.82); ctx.stroke();
       ctx.setLineDash([]);
       ctx.fillStyle = idx === 7 && state.hardening.usbKiosk ? '#064E3B' : '#1E293B';
       ctx.strokeStyle = idx === 7 && state.hardening.usbKiosk ? '#10B981' : '#475569';
       ctx.lineWidth = 1;
-      roundRect(ctx, p.airgap.x - 36, ch * 0.05, 72, 22, 6); ctx.fill(); ctx.stroke();
+      roundRect(ctx, p.airgap.x - 36, ch * 0.85, 72, 22, 6); ctx.fill(); ctx.stroke();
       ctx.fillStyle = idx === 7 && state.hardening.usbKiosk ? '#6EE7B7' : '#CBD5E1';
       ctx.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace'; ctx.textAlign = 'center';
-      ctx.fillText(idx === 7 && state.hardening.usbKiosk ? 'USB LOCK' : 'AIR GAP', p.airgap.x, ch * 0.05 + 14);
+      ctx.fillText(idx === 7 && state.hardening.usbKiosk ? 'USB LOCK' : 'AIR GAP', p.airgap.x, ch * 0.85 + 14);
       ctx.restore();
 
       // Spawn packets
