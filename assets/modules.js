@@ -126,7 +126,33 @@
       accent: 'rose',
       summary:
         'Dissect the costliest cyberattack in history: how a trojanized Ukrainian tax-software update unleashed an EternalBlue + Mimikatz wiper across Maersk, Merck, and global infrastructure—and how defenders responded.',
-      topics: ['M.E.Doc Supply Chain', 'EternalBlue + Mimikatz', 'Ghana DC Recovery']
+      topics: ['M.E.Doc Supply Chain', 'EternalBlue + Mimikatz', 'Ghana DC Recovery'],
+      sources: [
+        {
+          title: 'Alert (TA17-181A): Petya / NotPetya Ransomware',
+          org: 'CISA / US-CERT',
+          url: 'https://www.cisa.gov/news-events/alerts/2017/06/30/petya-ransomware',
+          note: 'Official technical advisory detailing the EternalBlue/PsExec/WMIC propagation and initial mitigation steps.'
+        },
+        {
+          title: 'The Untold Story of NotPetya, the Most Devastating Cyberattack in History',
+          org: 'WIRED (Andy Greenberg)',
+          url: 'https://www.wired.com/story/notpetya-cyberattack-ukraine-russia-code-crashed-the-world/',
+          note: 'Investigative chronicle of the M.E.Doc backdoor, Maersk’s 7-minute collapse, and the offline Ghana Domain Controller recovery.'
+        },
+        {
+          title: 'Russian Military “Almost Certainly” Responsible for Destructive 2017 Cyber Attack',
+          org: 'UK NCSC (2018)',
+          url: 'https://www.ncsc.gov.uk/news/russian-military-almost-certainly-responsible-destructive-2017-cyber-attack',
+          note: 'Public attribution linking NotPetya to the Russian GRU Sandworm team.'
+        },
+        {
+          title: 'The M.E.Doc Connection: Supply-Chain Backdoor Analysis',
+          org: 'Cisco Talos',
+          url: 'https://blog.talosintelligence.com/world-in-flames-medoc/',
+          note: 'Forensic reverse engineering of the compromised M.E.Doc update servers and backdoored module.'
+        }
+      ]
     },
     {
       id: 'stuxnet_2010',
@@ -146,7 +172,33 @@
       accent: 'amber',
       summary:
         'Trace the first cyber-physical weapon: jumping Natanz’s air gap via USB zero-days, hijacking Siemens PLCs to shatter centrifuges while replaying fake SCADA telemetry, and how VirusBlokAda exposed it.',
-      topics: ['USB Air-Gap Jump', 'Siemens PLC Rootkit', 'SCADA Sensor Replay']
+      topics: ['USB Air-Gap Jump', 'Siemens PLC Rootkit', 'SCADA Sensor Replay'],
+      sources: [
+        {
+          title: 'W32.Stuxnet Dossier (Version 1.4)',
+          org: 'Symantec Security Response',
+          url: 'https://www.wired.com/images_blogs/threatlevel/2011/02/Symantec-Stuxnet-Update-Feb-2011.pdf',
+          note: 'Comprehensive reverse-engineering dossier covering the four Windows zero-days, stolen certificates, and Step7 DLL hijacking.'
+        },
+        {
+          title: 'To Kill a Centrifuge: A Technical Analysis of What Stuxnet’s Creators Tried to Achieve',
+          org: 'Langner Communications (Ralph Langner)',
+          url: 'https://www.langner.com/wp-content/uploads/2017/03/to-kill-a-centrifuge.pdf',
+          note: 'Deep OT/ICS breakdown of the S7-315 frequency-converter sabotage and 21-second SCADA sensor replay.'
+        },
+        {
+          title: 'ICS-CERT Advisory (ICSA-10-201-01C): USB Malware Targeting Siemens Control Software',
+          org: 'CISA / ICS-CERT',
+          url: 'https://www.cisa.gov/news-events/ics-advisories/icsa-10-201-01c',
+          note: 'Federal industrial control systems advisory for patching CVE-2010-2568 and hardening Step7 environments.'
+        },
+        {
+          title: 'Countdown to Zero Day: Stuxnet and the Launch of the World’s First Digital Weapon',
+          org: 'Kim Zetter',
+          url: 'https://www.penguinrandomhouse.com/books/229315/countdown-to-zero-day-by-kim-zetter/',
+          note: 'Definitive historical reporting on VirusBlokAda’s discovery and the Natanz enrichment facility impact.'
+        }
+      ]
     },
     {
       id: 'equifax_2017',
@@ -166,7 +218,33 @@
       accent: 'sky',
       summary:
         'Follow how a missed Apache Struts patch (CVE-2017-5638), plaintext database passwords, and a 19-month expired SSL inspection certificate hid 76 days of mass PII exfiltration—until the cert was finally renewed.',
-      topics: ['Apache Struts RCE', 'Expired SSL Cert Blindspot', 'Crisis Response']
+      topics: ['Apache Struts RCE', 'Expired SSL Cert Blindspot', 'Crisis Response'],
+      sources: [
+        {
+          title: 'The Equifax Data Breach — Majority Staff Report (Dec 2018)',
+          org: 'U.S. House Committee on Oversight & Government Reform',
+          url: 'https://oversight.house.gov/wp-content/uploads/2018/12/Equifax-Report.pdf',
+          note: 'Congressional forensic timeline detailing the missed Struts patch, unsegmented DBs, and expired SSL inspection cert.'
+        },
+        {
+          title: 'Data Protection: Actions Taken by Equifax and Federal Agencies (GAO-18-559)',
+          org: 'U.S. Government Accountability Office',
+          url: 'https://www.gao.gov/products/gao-18-559',
+          note: 'Independent federal review of Equifax’s vulnerability management failures and post-breach remediation.'
+        },
+        {
+          title: 'CVE-2017-5638 — Apache Struts 2 Jakarta Multipart Parser RCE',
+          org: 'NIST NVD',
+          url: 'https://nvd.nist.gov/vuln/detail/CVE-2017-5638',
+          note: 'Official vulnerability specification for the CVSS 10.0 Content-Type OGNL injection flaw.'
+        },
+        {
+          title: 'Equifax Data Breach Settlement',
+          org: 'U.S. Federal Trade Commission (FTC)',
+          url: 'https://www.ftc.gov/enforcement/refunds/equifax-data-breach-settlement',
+          note: 'Regulatory outcome and mandated enterprise security program overhaul.'
+        }
+      ]
     },
     {
       id: 'colonial_pipeline_2021',
@@ -186,7 +264,27 @@
       accent: 'amber',
       summary:
         'See how a single leaked password on a forgotten password-only VPN allowed DarkSide to lock IT billing, force a 6-day fuel shutdown, prompt a $4.4M BTC ransom—and lead to a historic $2.3M FBI crypto seizure.',
-      topics: ['No-MFA Legacy VPN', 'IT/OT Shutdown', 'FBI 63.7 BTC Seizure']
+      topics: ['No-MFA Legacy VPN', 'IT/OT Shutdown', 'FBI 63.7 BTC Seizure'],
+      sources: [
+        {
+          title: 'Department of Justice Seizes $2.3 Million in Cryptocurrency Paid to DarkSide',
+          org: 'U.S. Department of Justice (June 2021)',
+          url: 'https://www.justice.gov/opa/pr/department-justice-seizes-23-million-cryptocurrency-paid-ransomware-extortionists-darkside',
+          note: 'Official DOJ release detailing the 63.7 BTC tracing and seizure warrant.'
+        },
+        {
+          title: 'Alert (AA21-131A): DarkSide Ransomware — Best Practices for Preventing Disruption',
+          org: 'CISA & FBI',
+          url: 'https://www.cisa.gov/news-events/cybersecurity-advisories/aa21-131a',
+          note: 'Joint federal advisory covering DarkSide TTPs, IT/OT segmentation, and MFA hardening.'
+        },
+        {
+          title: 'Threats to Critical Infrastructure: Examining the Colonial Pipeline Cyber Attack',
+          org: 'U.S. Senate Homeland Security Committee (June 2021)',
+          url: 'https://www.hsgac.senate.gov/hearings/threats-to-critical-infrastructure-examining-the-colonial-pipeline-cyber-attack/',
+          note: 'Congressional testimony by Colonial Pipeline CEO Joseph Blount confirming the legacy VPN entry vector and ransom decision.'
+        }
+      ]
     },
     {
       id: 'mgm_resorts_2023',
@@ -206,7 +304,27 @@
       accent: 'rose',
       summary:
         'Explore how Scattered Spider used LinkedIn OSINT and a 10-minute phone call to reset an employee’s MFA, hijack Okta Super Admin, encrypt 100+ ESXi hypervisors—and why MGM refused to pay and rebuilt cleanly.',
-      topics: ['10-Min Help-Desk Vishing', 'Okta & ESXi Takeover', 'Refused Ransom']
+      topics: ['10-Min Help-Desk Vishing', 'Okta & ESXi Takeover', 'Refused Ransom'],
+      sources: [
+        {
+          title: 'Joint Cybersecurity Advisory (AA23-320A): Scattered Spider',
+          org: 'CISA & FBI (Nov 2023)',
+          url: 'https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-320a',
+          note: 'Authoritative breakdown of Scattered Spider’s help-desk social engineering, Okta IdP abuse, and ESXi ransomware playbook.'
+        },
+        {
+          title: 'MGM Resorts International Form 8-K (Cybersecurity Incident Disclosure)',
+          org: 'U.S. SEC EDGAR (Oct 2023)',
+          url: 'https://www.sec.gov/edgar/searchedgar/companysearch',
+          note: 'Official public filing disclosing the ~$100M EBITDAR impact, 10-day operational disruption, and refusal to pay ransom.'
+        },
+        {
+          title: 'Cross-Tenant Impersonation: Prevention & Detection for IT Service Desks',
+          org: 'Okta Security (Aug 2023)',
+          url: 'https://sec.okta.com/articles/2023/08/cross-tenant-impersonation-prevention-and-detection',
+          note: 'Okta advisory warning organizations about social engineering calls targeting IT help desks to reset MFA for Super Admins.'
+        }
+      ]
     }
   ];
 
@@ -1720,10 +1838,107 @@
     });
   }
 
+  function injectSourcesAndFooter(currentModuleId) {
+    if (typeof document === 'undefined' || !document.body) return;
+    const mod = MODULES.find((m) => m.id === currentModuleId);
+
+    // 1. Add quiet feedback link to module footer
+    const footer = document.querySelector('body.hdht-module footer');
+    if (footer && !footer.querySelector('#hdht-feedback-link')) {
+      const sep = document.createElement('span');
+      sep.className = 'mx-2 opacity-50';
+      sep.textContent = '·';
+      const link = document.createElement('a');
+      link.id = 'hdht-feedback-link';
+      link.href = 'https://github.com/Stucke03/How_Did_They_Hack_That/issues';
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.className = 'underline decoration-dotted hover:opacity-100 opacity-85 transition';
+      link.textContent = 'Report an issue or suggest a module';
+      footer.appendChild(sep);
+      footer.appendChild(link);
+    }
+
+    // 2. If this module has public forensic sources, add a Sources button & modal
+    if (!mod || !Array.isArray(mod.sources) || mod.sources.length === 0) return;
+
+    const quizBtn = document.getElementById('btn-open-quiz');
+    if (quizBtn && quizBtn.parentElement && !document.getElementById('btn-open-sources')) {
+      const srcBtn = document.createElement('button');
+      srcBtn.id = 'btn-open-sources';
+      srcBtn.type = 'button';
+      srcBtn.title = 'View public forensic sources & further reading';
+      srcBtn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer';
+      srcBtn.innerHTML = '<i data-lucide="book-open" class="w-3.5 h-3.5"></i><span class="hidden lg:inline">Sources</span>';
+      quizBtn.parentElement.insertBefore(srcBtn, quizBtn);
+
+      const modal = document.createElement('div');
+      modal.id = 'hdht-sources-modal';
+      modal.className = 'hdht-sources-modal hidden';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
+      modal.setAttribute('aria-labelledby', 'hdht-sources-title');
+      modal.innerHTML = `
+        <div class="hdht-sources-dialog">
+          <div class="hdht-sources-head">
+            <div>
+              <div class="hdht-sources-kicker">${mod.number} · PUBLIC FORENSIC SOURCES</div>
+              <h2 id="hdht-sources-title" class="hdht-sources-title">${mod.title} — Sources &amp; Further Reading</h2>
+            </div>
+            <button id="hdht-sources-close" type="button" class="hdht-drawer-close" aria-label="Close sources">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <div class="hdht-sources-body">
+            <p class="hdht-sources-intro">
+              This educational walkthrough synthesizes publicly available advisories, filings, and investigative reporting. All in-lab packets, logs, and telemetry are 100% synthetic.
+            </p>
+            <ul class="hdht-sources-list">
+              ${mod.sources.map((s) => `
+                <li class="hdht-source-item">
+                  <a href="${s.url}" target="_blank" rel="noopener noreferrer" class="hdht-source-link">
+                    <span class="hdht-source-org">${s.org}</span>
+                    <span class="hdht-source-name">${s.title} ↗</span>
+                    <span class="hdht-source-note">${s.note}</span>
+                  </a>
+                </li>
+              `).join('')}
+            </ul>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+
+      function closeSources() {
+        modal.classList.add('hidden');
+        srcBtn.focus();
+      }
+      function openSources() {
+        modal.classList.remove('hidden');
+        const closeEl = modal.querySelector('#hdht-sources-close');
+        if (closeEl) closeEl.focus();
+      }
+
+      srcBtn.addEventListener('click', openSources);
+      modal.querySelector('#hdht-sources-close').addEventListener('click', closeSources);
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeSources();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeSources();
+      });
+    }
+
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      window.lucide.createIcons();
+    }
+  }
+
   const origInitModuleNav = initModuleNav;
   function initModuleNavWithControls(currentModuleId, rootPrefix) {
     origInitModuleNav(currentModuleId, rootPrefix);
     injectModuleHeaderControls();
+    injectSourcesAndFooter(currentModuleId);
   }
 
   window.HDHT_MODULES = MODULES;
@@ -1734,6 +1949,7 @@
   window.initModuleNav = initModuleNavWithControls;
   window.initSimPauseController = initSimPauseController;
 })();
+
 
 
 
