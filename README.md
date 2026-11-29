@@ -28,6 +28,10 @@ Historical incident breakdowns that trace both **how attackers executed the intr
 | Case | Incident | Year | Impact | Key Concepts &amp; Response Covered | File |
 |---|---|---|---|---|---|
 | RW-01 | **2017 NotPetya Incident** | 2017 | $10B+ Global Damage | M.E.Doc supply-chain backdoor, EternalBlue + Mimikatz worm, fake-ransomware MBR wiper, physical WAN severance, Ghana offline DC recovery, `perfc` vaccine & Posteo takedown | [`incidents/notpetya_2017.html`](./incidents/notpetya_2017.html) |
+| RW-02 | **2010 Stuxnet** | 2010 | ~1,000 Centrifuges Ruined | USB air-gap jump (`CVE-2010-2568`), 4 Windows zero-days, stolen certs, Siemens S7-315 PLC rootkit, 21s SCADA sensor replay, VirusBlokAda discovery & OT hardening | [`incidents/stuxnet_2010.html`](./incidents/stuxnet_2010.html) |
+| RW-03 | **2017 Equifax Breach** | 2017 | 147.9M Records Exposed | Missed Apache Struts patch (`CVE-2017-5638`), plaintext DB credentials, 19-month expired SSL inspection cert, 76-day exfiltration, cert-renewal discovery & crisis response | [`incidents/equifax_2017.html`](./incidents/equifax_2017.html) |
+| RW-04 | **2021 Colonial Pipeline** | 2021 | 45% East Coast Fuel Halted | Reused password on password-only legacy VPN, DarkSide IT billing encryption, 6-day precautionary pipeline shutdown, $4.4M BTC ransom & historic FBI 63.7 BTC seizure | [`incidents/colonial_pipeline_2021.html`](./incidents/colonial_pipeline_2021.html) |
+| RW-05 | **2023 MGM Resorts** | 2023 | $100M+ · 10-Day Outage | LinkedIn OSINT + 10-minute IT help-desk vishing call, Okta Super Admin takeover, 100+ VMware ESXi hypervisors encrypted, refusing ransom ($0 paid) & 10-day clean rebuild | [`incidents/mgm_resorts_2023.html`](./incidents/mgm_resorts_2023.html) |
 
 ---
 
@@ -80,7 +84,11 @@ How_Did_They_Hack_That/
 │   ├── mitm_anatomy.html                              # Module 05: Man-in-the-Middle (MitM) Anatomy
 │   └── ransomware_anatomy.html                        # Module 06: Ransomware Attack Lifecycle Anatomy
 ├── incidents/
-│   └── notpetya_2017.html                             # Case RW-01: 2017 NotPetya Incident & Response
+│   ├── notpetya_2017.html                             # Case RW-01: 2017 NotPetya Incident & Response
+│   ├── stuxnet_2010.html                              # Case RW-02: 2010 Stuxnet Air-Gapped OT Sabotage
+│   ├── equifax_2017.html                              # Case RW-03: 2017 Equifax Apache Struts Breach
+│   ├── colonial_pipeline_2021.html                    # Case RW-04: 2021 Colonial Pipeline Attack
+│   └── mgm_resorts_2023.html                          # Case RW-05: 2023 MGM Resorts Help-Desk Vishing
 └── README.md
 ```
 

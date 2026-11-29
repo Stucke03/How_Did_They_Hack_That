@@ -127,6 +127,86 @@
       summary:
         'Dissect the costliest cyberattack in history: how a trojanized Ukrainian tax-software update unleashed an EternalBlue + Mimikatz wiper across Maersk, Merck, and global infrastructure—and how defenders responded.',
       topics: ['M.E.Doc Supply Chain', 'EternalBlue + Mimikatz', 'Ghana DC Recovery']
+    },
+    {
+      id: 'stuxnet_2010',
+      section: 'incidents',
+      number: 'RW-02',
+      year: '2010',
+      impact: '~1,000 Centrifuges Ruined',
+      attribution: 'Air-Gapped OT Sabotage',
+      title: '2010 Stuxnet',
+      shortTitle: 'Stuxnet (2010)',
+      category: 'Real-World Incident',
+      cia: 'Integrity · Physical OT',
+      difficulty: 'Case Study',
+      steps: 8,
+      path: 'incidents/stuxnet_2010.html',
+      icon: 'cpu',
+      accent: 'amber',
+      summary:
+        'Trace the first cyber-physical weapon: jumping Natanz’s air gap via USB zero-days, hijacking Siemens PLCs to shatter centrifuges while replaying fake SCADA telemetry, and how VirusBlokAda exposed it.',
+      topics: ['USB Air-Gap Jump', 'Siemens PLC Rootkit', 'SCADA Sensor Replay']
+    },
+    {
+      id: 'equifax_2017',
+      section: 'incidents',
+      number: 'RW-03',
+      year: '2017',
+      impact: '147.9M Records Exposed',
+      attribution: 'Web RCE & PII Breach',
+      title: '2017 Equifax Breach',
+      shortTitle: 'Equifax (2017)',
+      category: 'Real-World Incident',
+      cia: 'Confidentiality',
+      difficulty: 'Case Study',
+      steps: 8,
+      path: 'incidents/equifax_2017.html',
+      icon: 'file-warning',
+      accent: 'sky',
+      summary:
+        'Follow how a missed Apache Struts patch (CVE-2017-5638), plaintext database passwords, and a 19-month expired SSL inspection certificate hid 76 days of mass PII exfiltration—until the cert was finally renewed.',
+      topics: ['Apache Struts RCE', 'Expired SSL Cert Blindspot', 'Crisis Response']
+    },
+    {
+      id: 'colonial_pipeline_2021',
+      section: 'incidents',
+      number: 'RW-04',
+      year: '2021',
+      impact: '45% East Coast Fuel Halted',
+      attribution: 'Legacy VPN Ransomware',
+      title: '2021 Colonial Pipeline',
+      shortTitle: 'Colonial Pipeline (2021)',
+      category: 'Real-World Incident',
+      cia: 'Availability · Energy',
+      difficulty: 'Case Study',
+      steps: 8,
+      path: 'incidents/colonial_pipeline_2021.html',
+      icon: 'fuel',
+      accent: 'amber',
+      summary:
+        'See how a single leaked password on a forgotten password-only VPN allowed DarkSide to lock IT billing, force a 6-day fuel shutdown, prompt a $4.4M BTC ransom—and lead to a historic $2.3M FBI crypto seizure.',
+      topics: ['No-MFA Legacy VPN', 'IT/OT Shutdown', 'FBI 63.7 BTC Seizure']
+    },
+    {
+      id: 'mgm_resorts_2023',
+      section: 'incidents',
+      number: 'RW-05',
+      year: '2023',
+      impact: '$100M+ · 10-Day Outage',
+      attribution: 'Help-Desk Vishing & Cloud IdP',
+      title: '2023 MGM Resorts',
+      shortTitle: 'MGM Resorts (2023)',
+      category: 'Real-World Incident',
+      cia: 'Availability · Identity',
+      difficulty: 'Case Study',
+      steps: 8,
+      path: 'incidents/mgm_resorts_2023.html',
+      icon: 'phone-call',
+      accent: 'rose',
+      summary:
+        'Explore how Scattered Spider used LinkedIn OSINT and a 10-minute phone call to reset an employee’s MFA, hijack Okta Super Admin, encrypt 100+ ESXi hypervisors—and why MGM refused to pay and rebuilt cleanly.',
+      topics: ['10-Min Help-Desk Vishing', 'Okta & ESXi Takeover', 'Refused Ransom']
     }
   ];
 

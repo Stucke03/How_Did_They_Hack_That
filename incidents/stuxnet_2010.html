@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2010 Stuxnet — Real-World Cyberattack Case Study</title>
+  <meta name="description" content="Interactive 8-step case study of the 2010 Stuxnet cyber-physical attack: USB air-gap jump, 4 Windows zero-days, Siemens PLC rootkit, SCADA sensor replay, discovery, and OT hardening." />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+          },
+          colors: { obsidian: '#070B14', panel: '#0F172A', card: '#162033' }
+        }
+      }
+    };
+  </script>
+  <style>
+    html, body { background-color: #070B14; color: #E2E8F0; font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; overflow-x: hidden; }
+    .bg-cyber-grid {
+      background-image: linear-gradient(to right, rgba(245, 158, 11, 0.04) 1px, transparent 1px), linear-gradient(to bottom, rgba(245, 158, 11, 0.04) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+    input[type="range"] { -webkit-appearance: none; appearance: none; background: #1E293B; height: 6px; border-radius: 999px; outline: none; }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none; width: 16px; height: 16px; border-radius: 50%;
+      background: #F59E0B; cursor: pointer; border: 2px solid #0F172A; box-shadow: 0 0 10px rgba(245, 158, 11, 0.5);
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0B1120; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    @keyframes fadeSlideIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-slide-in { animation: fadeSlideIn 0.28s ease-out forwards; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-obsidian bg-cyber-grid selection:bg-amber-500/30 selection:text-amber-200">
+
+  <script src="../assets/modules.js"></script>
+
+  <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-obsidian/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div id="module-nav-slot" class="shrink-0"></div>
+        <div class="hidden sm:block h-5 w-px bg-slate-800"></div>
+        <div class="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-400/30 flex items-center justify-center shrink-0">
+          <i data-lucide="cpu" class="w-4 h-4 text-amber-400"></i>
+        </div>
+        <div class="truncate">
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-semibold tracking-tight text-slate-100 truncate">2010 Stuxnet</h1>
+            <span class="hidden lg:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium uppercase tracking-wider bg-amber-500/10 text-amber-300 border border-amber-500/20">Case Study</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hidden md:flex items-center gap-1.5" id="header-step-dots" aria-label="Slide navigation"></div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-jump-response" type="button" title="Jump to Incident Response section" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 transition cursor-pointer">
+          <i data-lucide="life-buoy" class="w-3.5 h-3.5"></i>
+          <span>Response</span>
+        </button>
+        <button id="btn-open-quiz" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700/80 transition cursor-pointer">
+          <i data-lucide="graduation-cap" class="w-3.5 h-3.5 text-emerald-400"></i>
+          <span>Quiz</span>
+        </button>
+        <button id="btn-reset-slide" type="button" title="Reset current simulation" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800/60 hover:bg-slate-700/80 text-slate-300 border border-slate-700/60 transition cursor-pointer">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Reset</span>
+        </button>
+      </div>
+    </div>
+    <div class="h-0.5 w-full bg-slate-900">
+      <div id="top-progress-bar" class="h-full bg-gradient-to-r from-sky-500 via-amber-400 to-rose-500 transition-all duration-300" style="width: 12.5%"></div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-6 flex flex-col gap-4">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 flex-1 items-stretch">
+
+      <section class="lg:col-span-7 flex flex-col bg-panel/90 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl shadow-black/40">
+        <div class="px-4 py-3 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-2 bg-slate-900/60">
+          <div class="flex items-center gap-2">
+            <span id="stage-status-dot" class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
+            <span class="text-xs font-mono uppercase tracking-wider text-slate-300">NATANZ OT // AIR-GAPPED ICS STAGE</span>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] text-slate-400 font-mono">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-sky-400"></span>Normal OT</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-400"></span>USB / 0-Day</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-rose-500"></span>PLC Sabotage</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>Defended</span>
+          </div>
+        </div>
+
+        <div id="canvas-wrapper" class="relative w-full h-[300px] sm:h-[360px] lg:h-[400px] bg-obsidian/90 select-none">
+          <canvas id="sim-canvas" class="w-full h-full block"></canvas>
+          <div class="absolute top-3 left-3 pointer-events-none">
+            <div id="canvas-phase-pill" class="px-2.5 py-1 rounded-md text-[11px] font-mono font-medium bg-slate-900/85 border border-slate-700/80 text-sky-300 backdrop-blur-sm">
+              PHASE 01 // AIR-GAPPED BASELINE
+            </div>
+          </div>
+          <div id="canvas-toast" class="hidden absolute bottom-3 left-3 right-3 sm:left-auto sm:right-3 sm:max-w-sm px-3.5 py-2.5 rounded-xl bg-slate-900/95 border border-amber-500/40 shadow-lg backdrop-blur-md text-xs font-mono text-amber-200 transition-all"></div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 border-t border-slate-800/80 bg-slate-900/50 divide-y sm:divide-y-0 sm:divide-x divide-slate-800/80">
+          <div class="p-3">
+            <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Rotor Speed</div>
+            <div class="mt-0.5"><span id="metric-freq" class="text-base sm:text-lg font-mono font-semibold text-sky-300">1,064 Hz</span></div>
+          </div>
+          <div class="p-3">
+            <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400">SCADA Display</div>
+            <div class="mt-0.5"><span id="metric-scada" class="text-base sm:text-lg font-mono font-semibold text-emerald-400">1,064 Hz</span></div>
+          </div>
+          <div class="p-3">
+            <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Ruined Units</div>
+            <div class="mt-0.5"><span id="metric-ruined" class="text-base sm:text-lg font-mono font-semibold text-slate-200">0</span></div>
+          </div>
+          <div class="p-3">
+            <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400">OT Integrity</div>
+            <div class="mt-0.5 flex items-center gap-2">
+              <span id="metric-ot" class="text-base sm:text-lg font-mono font-semibold text-emerald-400">100%</span>
+              <div class="flex-1 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                <div id="metric-ot-bar" class="h-full bg-emerald-400 transition-all duration-300" style="width: 100%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-4 border-t border-slate-800/80 bg-card/60">
+          <div class="flex items-center gap-2 mb-2.5">
+            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-amber-400"></i>
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">Interactive Lab Controls</span>
+          </div>
+          <div id="slide-controls" class="flex flex-wrap items-center gap-3"></div>
+        </div>
+      </section>
+
+      <section class="lg:col-span-5 flex flex-col bg-panel/90 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl shadow-black/40">
+        <div id="slide-content-area" class="flex-1 p-5 sm:p-6 flex flex-col gap-4 overflow-y-auto animate-slide-in">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span id="slide-step-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-medium bg-sky-500/15 text-sky-300 border border-sky-500/30">Step 1 of 8</span>
+              <span id="slide-category-tag" class="text-xs font-mono text-slate-400">Historical Context</span>
+            </div>
+            <h2 id="slide-title" class="text-xl sm:text-2xl font-bold tracking-tight text-white">Air-Gapped Industrial Control Facility</h2>
+          </div>
+
+          <p id="slide-summary" class="text-sm sm:text-[15px] leading-relaxed text-slate-300">Loading...</p>
+
+          <div class="space-y-2">
+            <h3 id="bullets-heading" class="text-xs font-semibold uppercase tracking-wider text-slate-400">What Happened</h3>
+            <ul id="slide-bullets" class="space-y-2 text-sm text-slate-300"></ul>
+          </div>
+
+          <div class="mt-auto rounded-xl bg-obsidian/90 border border-slate-800 p-3.5">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                <i data-lucide="terminal" class="w-3.5 h-3.5 text-amber-400"></i>
+                <span id="inspector-title">ICS &amp; PLC Forensic Inspector</span>
+              </span>
+              <span id="inspector-badge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">SIEMENS S7</span>
+            </div>
+            <pre id="inspector-log" class="text-[11px] sm:text-xs font-mono leading-relaxed text-sky-200/90 whitespace-pre-wrap break-words"></pre>
+          </div>
+
+          <div id="slide-callout" class="rounded-xl p-3.5 bg-sky-500/10 border border-sky-500/20 flex items-start gap-2.5">
+            <i data-lucide="lightbulb" class="w-4 h-4 text-sky-400 shrink-0 mt-0.5"></i>
+            <p id="slide-takeaway" class="text-xs sm:text-[13px] leading-relaxed text-sky-100/90"></p>
+          </div>
+        </div>
+
+        <div class="px-5 py-3.5 border-t border-slate-800/80 bg-slate-900/70 flex items-center justify-between gap-3">
+          <button id="btn-prev" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-200 border border-slate-700 transition cursor-pointer">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            <span>Previous</span>
+          </button>
+          <div class="flex flex-col items-center">
+            <span id="footer-counter" class="text-xs font-mono font-medium text-slate-300">1 / 8</span>
+            <span class="hidden sm:inline text-[10px] text-slate-500">Use ← → arrow keys</span>
+          </div>
+          <button id="btn-next" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold shadow-lg shadow-amber-500/20 transition cursor-pointer">
+            <span id="btn-next-label">Next Step</span>
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <div class="flex md:hidden items-center justify-center gap-1.5 py-1" id="mobile-step-dots"></div>
+    <footer class="text-center text-[11px] text-slate-500 py-1">
+      Historical educational case study based on public forensic analyses of Stuxnet (2009–2010). All telemetry shown is synthetic.
+    </footer>
+  </main>
+
+  <div id="quiz-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="w-full max-w-lg bg-panel border border-slate-700 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="graduation-cap" class="w-5 h-5 text-emerald-400"></i>
+          <h3 class="text-base font-semibold text-white">Stuxnet Case Study Knowledge Check</h3>
+        </div>
+        <button id="btn-close-quiz" type="button" class="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="quiz-body" class="p-5 space-y-4"></div>
+    </div>
+  </div>
+
+  <script>
+    const SLIDES = [
+      {
+        id: 1,
+        phaseCode: 'PHASE 01 // AIR-GAPPED OT',
+        category: 'Historical Context (2009)',
+        bulletsTitle: 'Inside an Air-Gapped Facility',
+        badgeColor: 'sky',
+        title: 'Air-Gapped Industrial Control Facility',
+        summary: 'Iran’s Natanz nuclear enrichment plant kept its Industrial Control Systems (ICS) physically disconnected from the internet ("air-gapped"). Thousands of IR-1 gas centrifuges spun steadily at 1,064 Hz, regulated by Siemens S7-315/417 Programmable Logic Controllers (PLCs).',
+        bullets: [
+          'Engineers programmed the PLCs using Windows laptops running Siemens Step7 software.',
+          'Because the network had no internet cable, operators assumed remote cyberattacks could never reach the plant floor.',
+          'However, outside industrial contractors regularly brought laptops and USB thumb drives in and out for maintenance.'
+        ],
+        inspectorTitle: 'Healthy OT Telemetry',
+        inspectorBadge: '1,064 HZ NOMINAL',
+        takeaway: 'An "air gap" is rarely truly sealed—removable USB drives, contractor laptops, and firmware updates routinely bridge the physical divide.',
+        getInspectorLog: () =>
+          `[SCADA]  Cascade #1–18 Status: NOMINAL | Frequency: 1,064 Hz (63,840 RPM)\n[PLC]    Siemens S7-315 -> Vacon Frequency Converters: Steady State\n[AIRGAP] No external internet link | Contractor maintenance via USB/laptops`
+      },
+      {
+        id: 2,
+        phaseCode: 'PHASE 02 // USB AIR-GAP JUMP',
+        category: 'Initial Access · 4 Zero-Days',
+        bulletsTitle: 'Crossing the Physical Air Gap',
+        badgeColor: 'amber',
+        title: 'Jumping the Air Gap via USB & Zero-Days',
+        summary: 'To reach an offline plant, Stuxnet’s creators first infected five external industrial contracting firms in Iran. When a contractor plugged an infected USB drive into an internal Windows engineering PC, a zero-day shortcut vulnerability (`CVE-2010-2568`) executed Stuxnet silently—without the user even clicking a file.',
+        bullets: [
+          'Packed an unprecedented FOUR Windows zero-day vulnerabilities (LNK USB auto-exec, Print Spooler, and two privilege-escalation bugs).',
+          'Signed its kernel drivers using REAL digital certificates stolen from Taiwanese hardware makers Realtek and JMicron to evade Windows warnings.',
+          'Spread silently across internal Windows machines looking ONLY for Siemens Step7 engineering software—staying completely dormant on ordinary PCs.'
+        ],
+        inspectorTitle: 'Zero-Day & Cert Forensics',
+        inspectorBadge: '4 ZERO-DAYS',
+        takeaway: 'Stuxnet proved that physical isolation alone fails when removable media and unverified contractor laptops can enter the OT perimeter.',
+        getInspectorLog: (state) => {
+          const map = {
+            lnk: `[USB]    CVE-2010-2568 (.LNK icon parser) triggered on folder view—0 clicks!\n[CERT]   mrxcls.sys signed with stolen Realtek Semiconductor Corp. certificate`,
+            spool: `[LAN]    CVE-2010-2729 (Windows Print Spooler) spread silently across plant LAN\n[PRIV]   Win32k / Task Scheduler 0-days escalated to NT AUTHORITY\\SYSTEM`,
+            filter: `[CHECK]  Searching host for Siemens Step7 (s7otbxdx.dll)...\n[MATCH]  Engineering Workstation found -> Preparing PLC rootkit payload!`
+          };
+          return map[state.zeroDayView];
+        }
+      },
+      {
+        id: 3,
+        phaseCode: 'PHASE 03 // PLC ROOTKIT',
+        category: 'OT Weaponization',
+        bulletsTitle: 'Infecting Physical Industrial Controllers',
+        badgeColor: 'amber',
+        title: 'Siemens Step7 Hook & PLC Rootkit',
+        summary: 'Once Stuxnet landed on a Step7 engineering workstation, it replaced the legitimate Siemens library (`s7otbxdx.dll`). The next time an engineer connected to a Siemens S7-315 PLC, Stuxnet silently injected the world’s first PLC rootkit directly into the controller’s memory.',
+        bullets: [
+          'Verified the exact physical setup: only activated if the PLC controlled 33+ Vacon or Fararo Paya frequency converters running between 807–1,210 Hz!',
+          'Intercepted all read commands from Step7 so engineers inspecting the PLC’s code saw ONLY the clean original program—never the rogue blocks.',
+          'This surgical hardware fingerprinting ensured Stuxnet wouldn’t detonate on unrelated power plants or factories.'
+        ],
+        inspectorTitle: 'PLC Memory Injection Log',
+        inspectorBadge: 'S7-315 HOOKED',
+        takeaway: 'Stuxnet didn’t just attack Windows—it wrote custom industrial control code to hijack physical machinery while hiding from engineering diagnostics.',
+        getInspectorLog: () =>
+          `[HOOK]   Replaced s7otbxdx.dll on Step7 Engineering Workstation\n[VERIFY] Target Vacon frequency drives detected (Count: 164 | Freq: 1,064 Hz)\n[INJECT] Wrote rogue FC/DB blocks into Siemens S7-315 OB1 & OB35 cycle`
+      },
+      {
+        id: 4,
+        phaseCode: 'PHASE 04 // SENSOR REPLAY',
+        category: 'Stealth Deception',
+        bulletsTitle: 'Blinding the Control Room',
+        badgeColor: 'rose',
+        title: 'The 21-Second SCADA Sensor Replay Attack',
+        summary: 'Before tampering with a single centrifuge, Stuxnet quietly recorded 21 seconds of normal, healthy sensor readings from the plant floor. Whenever it launched an attack cycle, it looped that fake recording back to the control room SCADA monitors.',
+        bullets: [
+          'Operators watching SCADA screens saw steady 1,064 Hz green indicators—even while centrifuges roared out of control behind concrete walls.',
+          'Safety interlocks and automated shutdown alarms were simultaneously suppressed by the rogue PLC logic.',
+          'Because failures appeared random and intermittent over months, engineers blamed faulty Iranian parts or their own technicians instead of malware!'
+        ],
+        inspectorTitle: 'SCADA Telemetry Spoofing',
+        inspectorBadge: 'REPLAY LOOP',
+        takeaway: 'By feeding operators recorded normal telemetry, Stuxnet turned a digital attack into a months-long psychological mystery.',
+        getInspectorLog: (state) =>
+          `[REAL]   Actual Centrifuge Frequency : ${state.attackPhase === 'overspeed' ? '1,410 Hz (CRITICAL STRESS!)' : state.attackPhase === 'slow' ? '2 Hz (RESONANCE DROP!)' : '1,064 Hz (Normal)'}\n[SCADA]  Operator Screen Reading     : 1,064 Hz [REPLAYING 21s RECORDING]\n[ALARM]  Hardware safety shutdown    : SUPPRESSED BY PLC ROOTKIT`
+      },
+      {
+        id: 5,
+        phaseCode: 'PHASE 05 // SABOTAGE',
+        category: 'Cyber-Physical Destruction',
+        bulletsTitle: 'How Code Physically Broke Hardware',
+        badgeColor: 'rose',
+        title: 'Centrifuge Over-Speed & Resonance Destruction',
+        summary: 'Roughly once every 27 days, Stuxnet pushed centrifuge speeds from 1,064 Hz up to 1,410 Hz for 15 minutes, then later plunged them down to 2 Hz—pushing fragile aluminum rotors through violent harmonic resonance frequencies until they warped and shattered.',
+        bullets: [
+          'Slow, periodic sabotage maximized confusion and avoided triggering an immediate plant-wide investigation.',
+          'A second variant also altered valve pressures inside cascades to degrade uranium enrichment efficiency.',
+          'Toggle the attack cycle below to compare real physical rotor stress against what the blinded SCADA display showed.'
+        ],
+        inspectorTitle: 'Physical Rotor Stress Monitor',
+        inspectorBadge: 'HARDWARE FAILURE',
+        takeaway: 'Stuxnet crossed a historic threshold: purely digital code caused real-world kinetic destruction of hardened industrial hardware.',
+        getInspectorLog: (state) =>
+          `[CYCLE]  Day 27 Sabotage Burst -> Mode: ${state.attackPhase.toUpperCase()}\n[STRESS] Rotor vibration exceeding mechanical tolerance -> Bearing seizure\n[DAMAGE] Cumulative IR-1 centrifuges physically destroyed: ~${state.ruinedCount} units`
+      },
+      {
+        id: 6,
+        phaseCode: 'PHASE 06 // ESCAPE & IMPACT',
+        category: 'Global Spillover (2010)',
+        bulletsTitle: 'Fallout & Accidental Escape',
+        badgeColor: 'rose',
+        title: '~1,000 Centrifuges Destroyed & Global Escape',
+        summary: 'Between late 2009 and 2010, international inspectors noticed Iran replacing roughly 984–1,000 damaged IR-1 centrifuges—far above normal failure rates. Eventually, a more aggressive 2010 variant spread back out on an engineer’s laptop onto the public internet, infecting 100,000+ Windows PCs worldwide (dormant outside Natanz).',
+        bullets: [
+          'Estimated ~1,000 IR-1 centrifuges physically destroyed, setting back uranium enrichment operations significantly.',
+          'Spread to ~100,000+ hosts across Iran, Indonesia, India, and beyond—though its PLC payload stayed harmless without Natanz’s exact hardware.',
+          'That accidental escape onto an ordinary PC in Iran is what finally blew Stuxnet’s cover!'
+        ],
+        inspectorTitle: 'Global Infection & IAEA Impact',
+        inspectorBadge: '100K HOSTS HIT',
+        takeaway: 'Even the most tightly targeted self-propagating cyber weapon rarely stays completely contained once released into the wild.',
+        getInspectorLog: () =>
+          `[IAEA]   ~984–1,000 IR-1 centrifuges removed & replaced at Natanz (2009–2010)\n[ESCAPE] Variant 1.101 spread onto public internet -> ~100,000+ PCs infected\n[EXPOSED] Mysterious BSOD reboots on a client machine triggered outside investigation`
+      },
+      {
+        id: 7,
+        phaseCode: 'PHASE 07 // INCIDENT RESPONSE',
+        category: 'How Defenders Responded',
+        bulletsTitle: 'Discovery, Analysis & Remediation (2010)',
+        badgeColor: 'sky',
+        title: 'Incident Response: Discovery by VirusBlokAda & Global Patch',
+        summary: 'Unlike loud ransomware, Stuxnet ran silently for over a year until a small Belarusian antivirus firm spotted an anomaly in June 2010. Toggle each real-world response milestone below to trace how defenders uncovered and neutralized it.',
+        bullets: [
+          'June 2010 Discovery: Sergey Ulasen at VirusBlokAda investigated a customer’s constantly rebooting PC in Iran and uncovered the zero-day LNK worm + stolen Realtek cert.',
+          'Global Reverse Engineering: Symantec, Kaspersky, and ICS expert Ralph Langner spent months decoding the encrypted PLC payload—proving it specifically targeted Natanz centrifuges.',
+          'Vendor & Plant Remediation: Microsoft issued emergency patches for all 4 zero-days (MS10-046/061/073/092), VeriSign revoked the stolen certs, Siemens released Step7 cleanup tools, and Natanz physically replaced ~1,000 centrifuges and tightened air-gap controls.'
+        ],
+        inspectorTitle: '2010 Real-World IR Timeline',
+        inspectorBadge: 'RESPONSE LOG',
+        takeaway: 'Without external security researchers reverse-engineering an escaped sample, Stuxnet’s replay deception could have kept operators guessing far longer.',
+        getInspectorLog: (state) => {
+          const active = [];
+          if (state.ir.discovery) active.push('VIRUSBLOKADA_FIND');
+          if (state.ir.patches) active.push('MS_4x_PATCH+REVOKE');
+          if (state.ir.icsClean) active.push('SIEMENS_PLC_CLEAN');
+          if (active.length === 0) {
+            return `[UNSEEN] No response actions selected — PLC rootkit still silently cracking rotors!\n[ACTION] Toggle the real-world 2010 discovery & response milestones below.`;
+          }
+          const lines = [`[IR OPS]  Completed: ${active.join(' + ')}`];
+          if (state.ir.discovery) lines.push(`[2010-06] VirusBlokAda + Langner/Symantec decoded hidden S7-315 PLC sabotage`);
+          if (state.ir.patches) lines.push(`[2010-08] Microsoft patched all 4 zero-days; Realtek & JMicron certs revoked`);
+          if (state.ir.icsClean) lines.push(`[PLANT]   Siemens PLC scan removed rogue blocks; ~1,000 centrifuges replaced`);
+          return lines.join('\n');
+        }
+      },
+      {
+        id: 8,
+        phaseCode: 'PHASE 08 // OT HARDENING',
+        category: 'Post-Incident Lessons Learned',
+        bulletsTitle: 'Modern Industrial (OT/ICS) Defense',
+        badgeColor: 'emerald',
+        title: 'Hardening Air-Gapped OT & PLC Environments',
+        summary: 'Stuxnet permanently changed how power grids, water plants, and factories defend Operational Technology (OT). Toggle the modern OT security layers below to see how they block Stuxnet’s kill chain.',
+        bullets: [
+          'USB Sanitization Kiosks & Port Locks block unauthorized removable media from ever touching engineering workstations.',
+          'Independent Out-of-Band Sensors & Physics-Based Monitoring compare physical rotor telemetry directly outside the PLC—defeating replay attacks!',
+          'PLC Code Integrity & Application Allowlisting alert immediately if unauthorized Ladder Logic or unsigned/rogue DLLs touch Step7.'
+        ],
+        inspectorTitle: 'Modern ICS Defense Verification',
+        inspectorBadge: 'OT HARDENED',
+        takeaway: 'Air gaps are a speed bump, not a force field—modern OT security enforces USB hygiene, cryptographic PLC integrity, and independent physical monitoring.',
+        getInspectorLog: (state) => {
+          const active = [];
+          if (state.hardening.usbKiosk) active.push('USB_PORT_LOCK');
+          if (state.hardening.plcIntegrity) active.push('PLC_SIGN+ALLOWLIST');
+          if (state.hardening.oobSensor) active.push('OOB_PHYSICS_MON');
+          if (active.length === 0) {
+            return `[EXPOSED] Legacy 2009 OT setup — USB worm infects Step7 & spoofs SCADA!\n[ACTION]  Toggle modern OT/ICS defense layers below.`;
+          }
+          const lines = [`[DEFENSE] Active: ${active.join(' + ')}`];
+          if (state.hardening.usbKiosk) lines.push(`[AIRGAP]  USB ports disabled; files screened through clean transfer kiosk`);
+          if (state.hardening.plcIntegrity) lines.push(`[PLC]     Cryptographic PLC auth blocked unauthorized OB1/OB35 logic write`);
+          if (state.hardening.oobSensor) lines.push(`[SAFETY]  Independent tachometer detected speed mismatch vs SCADA replay!`);
+          return lines.join('\n');
+        }
+      }
+    ];
+
+    const QUIZ_QUESTIONS = [
+      {
+        q: 'How did Stuxnet cross the physical "air gap" into the offline Natanz nuclear facility?',
+        options: [
+          'By guessing the facility’s Wi-Fi password from outside the fence',
+          'By infecting external contractors’ machines and riding across the air gap on USB flash drives using a Windows LNK zero-day',
+          'By sending phishing emails directly to the uranium centrifuges'
+        ],
+        correct: 1,
+        explanation: 'Stuxnet infected outside contracting firms and leveraged a zero-day USB shortcut vulnerability (CVE-2010-2568) to jump onto offline engineering workstations.'
+      },
+      {
+        q: 'Why didn’t control-room operators immediately notice their centrifuges spinning violently out of spec?',
+        options: [
+          'Stuxnet turned off all electricity to the control room',
+          'Stuxnet recorded 21 seconds of normal sensor readings and replayed that fake data to SCADA monitors during sabotage cycles',
+          'The centrifuges had no sensors attached'
+        ],
+        correct: 1,
+        explanation: 'Stuxnet’s PLC rootkit suppressed alarms and looped recorded healthy sensor telemetry back to SCADA screens while physically stressing the rotors.'
+      },
+      {
+        q: 'How was Stuxnet finally discovered in June 2010?',
+        options: [
+          'A Belarusian antivirus firm (VirusBlokAda) investigated an escaped infection causing blue-screen reboots on a customer’s PC',
+          'The attackers emailed Siemens a confession',
+          'Windows Defender automatically deleted it inside Natanz in 2009'
+        ],
+        correct: 0,
+        explanation: 'When a more aggressive variant escaped onto the public internet, Sergey Ulasen at VirusBlokAda investigated a client’s rebooting PC and uncovered the zero-day worm.'
+      }
+    ];
+
+    const state = {
+      currentSlide: 0,
+      zeroDayView: 'lnk',
+      attackPhase: 'overspeed',
+      ruinedCount: 984,
+      ir: { discovery: true, patches: true, icsClean: true },
+      hardening: { usbKiosk: true, plcIntegrity: true, oobSensor: true },
+      quizIndex: 0, quizScore: 0, quizAnswered: false, quizSelected: null
+    };
+
+    function getIrStrength() { return (state.ir.discovery ? 0.35 : 0) + (state.ir.patches ? 0.35 : 0) + (state.ir.icsClean ? 0.30 : 0); }
+    function getHardStrength() { return (state.hardening.usbKiosk ? 0.36 : 0) + (state.hardening.plcIntegrity ? 0.34 : 0) + (state.hardening.oobSensor ? 0.30 : 0); }
+
+    const canvas = document.getElementById('sim-canvas');
+    const ctx = canvas.getContext('2d');
+    const wrapper = document.getElementById('canvas-wrapper');
+    let cw = 600, ch = 360, dpr = 1, animId = null, pauseCtrl = null, frameCount = 0;
+    let packets = [], ripples = [];
+
+    function resizeCanvas() {
+      const rect = wrapper.getBoundingClientRect();
+      cw = Math.max(300, rect.width); ch = Math.max(260, rect.height);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = cw * dpr; canvas.height = ch * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (pauseCtrl && pauseCtrl.isPaused()) stepSimulation(true);
+    }
+
+    function getPos() {
+      return {
+        contractor: { x: cw * 0.12, y: ch * 0.48 },
+        airgap: { x: cw * 0.27, y: ch * 0.50 },
+        step7: { x: cw * 0.42, y: ch * 0.48 },
+        plc: { x: cw * 0.64, y: ch * 0.48 },
+        centrifuge: { x: cw * 0.86, y: ch * 0.30 },
+        scada: { x: cw * 0.86, y: ch * 0.72 }
+      };
+    }
+
+    function spawnPacket(from, to, type, speed = 0.022, label = '') {
+      if (pauseCtrl && pauseCtrl.isPaused()) return;
+      packets.push({ sx: from.x, sy: from.y, tx: to.x, ty: to.y, x: from.x, y: from.y, t: 0, speed: speed * (0.9 + Math.random() * 0.2), type, label });
+    }
+    function addRipple(x, y, color, maxR = 38) {
+      if (pauseCtrl && pauseCtrl.isPaused()) return;
+      ripples.push({ x, y, r: 6, maxR, color, alpha: 0.9 });
+    }
+
+    function stepSimulation(staticOnly) {
+      const isStatic = staticOnly === true;
+      if (!isStatic && pauseCtrl && pauseCtrl.isPaused()) { animId = null; return; }
+      if (!isStatic) frameCount++;
+      const idx = state.currentSlide;
+      const p = getPos();
+      ctx.clearRect(0, 0, cw, ch);
+
+      const plcInfected = idx >= 2 && idx <= 5 || (idx === 6 && !state.ir.icsClean) || (idx === 7 && !state.hardening.usbKiosk && !state.hardening.plcIntegrity);
+      const sabotaging = (idx === 3 || idx === 4 || idx === 5) || (idx === 6 && !state.ir.icsClean) || (idx === 7 && !state.hardening.usbKiosk && !state.hardening.plcIntegrity);
+
+      // Air-Gap vertical dashed divider
+      ctx.save();
+      ctx.strokeStyle = idx === 7 && state.hardening.usbKiosk ? '#10B981' : 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = idx === 7 && state.hardening.usbKiosk ? 3 : 1.8;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath(); ctx.moveTo(p.airgap.x, ch * 0.14); ctx.lineTo(p.airgap.x, ch * 0.88); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = idx === 7 && state.hardening.usbKiosk ? '#064E3B' : '#1E293B';
+      ctx.strokeStyle = idx === 7 && state.hardening.usbKiosk ? '#10B981' : '#475569';
+      ctx.lineWidth = 1;
+      roundRect(ctx, p.airgap.x - 36, ch * 0.05, 72, 22, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = idx === 7 && state.hardening.usbKiosk ? '#6EE7B7' : '#CBD5E1';
+      ctx.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace'; ctx.textAlign = 'center';
+      ctx.fillText(idx === 7 && state.hardening.usbKiosk ? 'USB LOCK' : 'AIR GAP', p.airgap.x, ch * 0.05 + 14);
+      ctx.restore();
+
+      // Spawn packets
+      if (idx === 0) {
+        if (frameCount % 38 === 0) { spawnPacket(p.plc, p.centrifuge, 'normal', 0.022, '1064Hz'); spawnPacket(p.plc, p.scada, 'normal', 0.022, 'OK'); }
+      } else if (idx === 1) {
+        if (frameCount % 28 === 0) spawnPacket(p.contractor, p.step7, 'usb', 0.022, 'USB .LNK');
+      } else if (idx === 2) {
+        if (frameCount % 26 === 0) spawnPacket(p.step7, p.plc, 'usb', 0.024, 'ROOTKIT');
+      } else if (idx === 3) {
+        if (frameCount % 24 === 0) {
+          spawnPacket(p.plc, p.centrifuge, 'sabotage', 0.026, state.attackPhase === 'overspeed' ? '1410Hz!' : state.attackPhase === 'slow' ? '2Hz!' : '1064Hz');
+          spawnPacket(p.plc, p.scada, 'normal', 0.022, 'FAKE OK');
+        }
+      } else if (idx === 4) {
+        if (frameCount % 16 === 0) {
+          spawnPacket(p.plc, p.centrifuge, 'sabotage', 0.03, state.attackPhase === 'slow' ? '2Hz DROP' : '1410Hz!');
+          spawnPacket(p.plc, p.scada, 'normal', 0.024, 'REPLAY');
+        }
+      } else if (idx === 5) {
+        if (frameCount % 22 === 0) {
+          spawnPacket(p.step7, p.contractor, 'sabotage', 0.024, 'ESCAPE');
+          spawnPacket(p.plc, p.centrifuge, 'sabotage', 0.028, 'CRACKED');
+        }
+      } else if (idx === 6) {
+        if (state.ir.discovery && frameCount % 34 === 0) spawnPacket(p.contractor, p.step7, 'defense', 0.022, 'AV FIND');
+        if (state.ir.icsClean && frameCount % 34 === 0) spawnPacket(p.step7, p.plc, 'defense', 0.024, 'CLEAN S7');
+        if (!state.ir.icsClean && frameCount % 26 === 0) spawnPacket(p.plc, p.centrifuge, 'sabotage', 0.026, 'STRESS');
+      } else if (idx === 7) {
+        if (frameCount % 28 === 0) {
+          if (state.hardening.usbKiosk) spawnPacket(p.contractor, p.airgap, 'defense', 0.026, 'BLOCKED');
+          else if (state.hardening.plcIntegrity) spawnPacket(p.step7, p.plc, 'defense', 0.024, 'SIG DENY');
+          else spawnPacket(p.plc, p.centrifuge, 'sabotage', 0.026, 'STRESS');
+        }
+        if (state.hardening.oobSensor && frameCount % 44 === 0) spawnPacket(p.centrifuge, p.scada, 'defense', 0.022, 'OOB SYNC');
+      }
+
+      // Draw edges
+      ctx.save();
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+      drawLine(p.step7, p.plc);
+      ctx.strokeStyle = sabotaging ? 'rgba(244, 63, 94, 0.35)' : 'rgba(56, 189, 248, 0.25)';
+      drawLine(p.plc, p.centrifuge);
+      ctx.strokeStyle = idx === 3 || idx === 4 ? 'rgba(245, 158, 11, 0.35)' : 'rgba(56, 189, 248, 0.25)';
+      drawLine(p.plc, p.scada);
+      if (idx === 7 && state.hardening.oobSensor) {
+        ctx.strokeStyle = 'rgba(16, 185, 129, 0.45)';
+        ctx.setLineDash([4, 4]);
+        drawLine(p.centrifuge, p.scada);
+        ctx.setLineDash([]);
+      }
+      ctx.restore();
+
+      // Ripples
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const rp = ripples[i]; rp.r += 1.4; rp.alpha -= 0.025;
+        if (rp.alpha <= 0 || rp.r >= rp.maxR) { ripples.splice(i, 1); continue; }
+        ctx.save(); ctx.strokeStyle = rp.color; ctx.globalAlpha = rp.alpha; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      }
+
+      // Packets
+      for (let i = packets.length - 1; i >= 0; i--) {
+        const pk = packets[i]; pk.t += pk.speed;
+        if (pk.t >= 1) {
+          if (pk.type === 'sabotage') addRipple(pk.tx, pk.ty, '#F43F5E', 28);
+          else if (pk.type === 'defense') addRipple(pk.tx, pk.ty, '#10B981', 22);
+          packets.splice(i, 1); continue;
+        }
+        pk.x = pk.sx + (pk.tx - pk.sx) * pk.t; pk.y = pk.sy + (pk.ty - pk.sy) * pk.t;
+        const cMap = { normal: '#38BDF8', usb: '#FBBF24', sabotage: '#FB7185', defense: '#10B981' };
+        const col = cMap[pk.type] || '#38BDF8';
+        ctx.save(); ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 8;
+        ctx.beginPath(); ctx.arc(pk.x, pk.y, 3.8, 0, Math.PI * 2); ctx.fill();
+        if (pk.label && pk.t > 0.18 && pk.t < 0.82) {
+          ctx.shadowBlur = 0; ctx.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace';
+          ctx.fillStyle = '#E2E8F0'; ctx.textAlign = 'center'; ctx.fillText(pk.label, pk.x, pk.y - 8);
+        }
+        ctx.restore();
+      }
+      if (packets.length > 180) packets.splice(0, packets.length - 180);
+
+      // Nodes
+      drawBoxNode(p.contractor.x, p.contractor.y, 80, 44, idx === 1 || idx === 5 ? '#F59E0B' : '#38BDF8', 'Contractor', idx >= 1 && idx <= 5 ? 'USB INFECT' : 'EXTERNAL');
+      drawBoxNode(p.step7.x, p.step7.y, 82, 44, idx >= 1 && idx <= 5 ? '#F59E0B' : idx >= 6 ? '#10B981' : '#38BDF8', 'Step7 PC', idx >= 2 && idx <= 5 ? 'DLL HOOKED' : 'WINDOWS');
+      drawBoxNode(p.plc.x, p.plc.y, 80, 46, plcInfected ? '#F43F5E' : idx >= 6 ? '#10B981' : '#38BDF8', 'Siemens PLC', plcInfected ? 'ROOTKIT' : 'S7-315 OK');
+      drawBoxNode(p.centrifuge.x, p.centrifuge.y, 88, 46, sabotaging ? '#F43F5E' : idx >= 6 ? '#10B981' : '#38BDF8', 'Centrifuges', sabotaging ? (state.attackPhase === 'slow' ? '2Hz STRESS' : '1410Hz!') : '1064Hz OK');
+      drawBoxNode(p.scada.x, p.scada.y, 88, 46, idx === 3 || idx === 4 ? '#F59E0B' : idx >= 6 ? '#10B981' : '#38BDF8', 'SCADA View', idx === 3 || idx === 4 ? 'FAKE 1064Hz' : idx === 7 && state.hardening.oobSensor ? 'OOB VERIFY' : 'MONITOR');
+
+      if (!isStatic) animId = requestAnimationFrame(stepSimulation);
+    }
+
+    function drawLine(a, b) { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+    function drawBoxNode(x, y, w, h, stroke, title, sub) {
+      ctx.save(); roundRect(ctx, x - w / 2, y - h / 2, w, h, 9);
+      ctx.fillStyle = '#0F172A'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = stroke; ctx.stroke();
+      ctx.fillStyle = '#E2E8F0'; ctx.font = '600 10px Inter, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(title, x, y - 2);
+      ctx.fillStyle = stroke; ctx.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace'; ctx.fillText(sub, x, y + 12);
+      ctx.restore();
+    }
+    function roundRect(c, x, y, w, h, r) {
+      c.beginPath(); c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.quadraticCurveTo(x + w, y, x + w, y + r);
+      c.lineTo(x + w, y + h - r); c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      c.lineTo(x + r, y + h); c.quadraticCurveTo(x, y + h, x, y + h - r);
+      c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y); c.closePath();
+    }
+
+    function computeTelemetry() {
+      const idx = state.currentSlide;
+      if (idx === 0) return { freq: '1,064 Hz', scada: '1,064 Hz', ruined: '0', ot: 100, status: 'healthy' };
+      if (idx === 1) return { freq: '1,064 Hz', scada: '1,064 Hz', ruined: '0', ot: 78, status: 'warn' };
+      if (idx === 2) return { freq: '1,064 Hz', scada: '1,064 Hz', ruined: '0', ot: 54, status: 'warn' };
+      if (idx === 3) return { freq: state.attackPhase === 'overspeed' ? '1,410 Hz' : state.attackPhase === 'slow' ? '2 Hz' : '1,064 Hz', scada: '1,064 Hz*', ruined: '120', ot: 28, status: 'danger' };
+      if (idx === 4) return { freq: state.attackPhase === 'slow' ? '2 Hz' : '1,410 Hz', scada: '1,064 Hz*', ruined: `${state.ruinedCount}`, ot: 14, status: 'danger' };
+      if (idx === 5) return { freq: 'FAULT', scada: 'EXPOSED', ruined: '~1,000', ot: 10, status: 'danger' };
+      if (idx === 6) {
+        const ir = getIrStrength();
+        return { freq: state.ir.icsClean ? '1,064 Hz' : 'UNSTABLE', scada: state.ir.discovery ? 'ALERTED' : 'SPOOFED', ruined: '~1,000 (Sunk)', ot: Math.round(15 + ir * 75), status: ir >= 0.7 ? 'healthy' : ir >= 0.35 ? 'warn' : 'danger' };
+      }
+      const h = getHardStrength();
+      return { freq: '1,064 Hz', scada: state.hardening.oobSensor ? 'VERIFIED' : 'SCADA', ruined: h >= 0.7 ? '0' : '~400', ot: Math.round(12 + h * 88), status: h >= 0.7 ? 'healthy' : h >= 0.34 ? 'warn' : 'danger' };
+    }
+
+    function updateTelemetryUI() {
+      const t = computeTelemetry();
+      const fEl = document.getElementById('metric-freq');
+      const sEl = document.getElementById('metric-scada');
+      const rEl = document.getElementById('metric-ruined');
+      const oEl = document.getElementById('metric-ot');
+      const oBar = document.getElementById('metric-ot-bar');
+      fEl.textContent = t.freq; sEl.textContent = t.scada; rEl.textContent = t.ruined;
+      oEl.textContent = `${t.ot}%`; oBar.style.width = `${t.ot}%`;
+      const cMap = { healthy: { text: 'text-emerald-400', bar: 'bg-emerald-400' }, warn: { text: 'text-amber-400', bar: 'bg-amber-400' }, danger: { text: 'text-rose-400', bar: 'bg-rose-500' } };
+      const c = cMap[t.status];
+      fEl.className = `text-base sm:text-lg font-mono font-semibold ${t.status === 'healthy' ? 'text-sky-300' : c.text}`;
+      oEl.className = `text-base sm:text-lg font-mono font-semibold ${c.text}`;
+      oBar.className = `h-full transition-all duration-300 ${c.bar}`;
+      document.getElementById('inspector-log').textContent = SLIDES[state.currentSlide].getInspectorLog(state);
+    }
+
+    function showCanvasToast(message, tone = 'amber') {
+      const toast = document.getElementById('canvas-toast');
+      toast.textContent = message;
+      toast.className = `absolute bottom-3 left-3 right-3 sm:left-auto sm:right-3 sm:max-w-sm px-3.5 py-2.5 rounded-xl bg-slate-900/95 shadow-lg backdrop-blur-md text-xs font-mono transition-all border ${
+        tone === 'emerald' ? 'border-emerald-500/40 text-emerald-200' : tone === 'amber' ? 'border-amber-500/40 text-amber-200' : 'border-rose-500/40 text-rose-200'
+      }`;
+      toast.classList.remove('hidden');
+      clearTimeout(showCanvasToast._timer);
+      showCanvasToast._timer = setTimeout(() => toast.classList.add('hidden'), 3600);
+    }
+
+    function renderSlideControls() {
+      const container = document.getElementById('slide-controls');
+      const idx = state.currentSlide;
+      container.innerHTML = '';
+
+      if (idx === 0) {
+        container.innerHTML = `<button id="ctrl-ping-ot" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 transition cursor-pointer">Poll Centrifuge Telemetry</button>`;
+        document.getElementById('ctrl-ping-ot').addEventListener('click', () => {
+          const p = getPos(); spawnPacket(p.plc, p.scada, 'normal', 0.025, '1064Hz');
+          showCanvasToast('All cascades spinning nominally at 1,064 Hz behind physical air gap.', 'emerald');
+        });
+      } else if (idx === 1) {
+        const opts = [{ id: 'lnk', label: 'USB .LNK 0-Day' }, { id: 'spool', label: 'Print Spooler LAN' }, { id: 'filter', label: 'Step7 Target Check' }];
+        container.innerHTML = opts.map((o) => `<button data-z="${o.id}" type="button" class="ctrl-z-btn px-2.5 py-1.5 rounded-lg text-xs font-mono border transition cursor-pointer ${state.zeroDayView === o.id ? 'bg-amber-500/20 text-amber-300 border-amber-500/40' : 'bg-slate-900 text-slate-400 border-slate-700 hover:text-slate-200'}">${o.label}</button>`).join('');
+        container.querySelectorAll('.ctrl-z-btn').forEach((b) => b.addEventListener('click', () => { state.zeroDayView = b.dataset.z; renderSlideControls(); updateTelemetryUI(); }));
+      } else if (idx === 2) {
+        container.innerHTML = `<button id="ctrl-hook-plc" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/35 transition cursor-pointer">Inject S7-315 PLC Rootkit</button>`;
+        document.getElementById('ctrl-hook-plc').addEventListener('click', () => {
+          const p = getPos(); spawnPacket(p.step7, p.plc, 'usb', 0.028, 'OB1+OB35');
+          showCanvasToast('Rogue Ladder Logic written to PLC—hidden from Step7 readouts!', 'amber');
+        });
+      } else if (idx === 3 || idx === 4) {
+        const phases = [{ id: 'overspeed', label: 'Over-Speed (1,410 Hz)' }, { id: 'slow', label: 'Drop (2 Hz)' }, { id: 'normal', label: 'Dormant (1,064 Hz)' }];
+        container.innerHTML = phases.map((ph) => `<button data-ph="${ph.id}" type="button" class="ctrl-ph-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer ${state.attackPhase === ph.id ? 'bg-rose-500/20 text-rose-300 border-rose-500/40' : 'bg-slate-900 text-slate-400 border-slate-700 hover:text-slate-200'}">${ph.label}</button>`).join('');
+        container.querySelectorAll('.ctrl-ph-btn').forEach((b) => b.addEventListener('click', () => {
+          state.attackPhase = b.dataset.ph;
+          if (idx === 4 && state.attackPhase !== 'normal') state.ruinedCount = Math.min(1000, state.ruinedCount + 8);
+          renderSlideControls(); updateTelemetryUI();
+          showCanvasToast(`Real rotor: ${state.attackPhase.toUpperCase()} — SCADA screen still replays calm 1,064 Hz!`, 'rose');
+        }));
+      } else if (idx === 5) {
+        container.innerHTML = `<button id="ctrl-escape" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 transition cursor-pointer">Simulate Contractor Laptop Escape</button>`;
+        document.getElementById('ctrl-escape').addEventListener('click', () => {
+          const p = getPos(); spawnPacket(p.step7, p.contractor, 'sabotage', 0.026, 'PUBLIC NET');
+          showCanvasToast('Stuxnet jumped back out to the public internet—blowing its own cover!', 'amber');
+        });
+      } else if (idx === 6) {
+        const items = [
+          { key: 'discovery', label: 'VirusBlokAda + Langner', sub: 'June 2010' },
+          { key: 'patches', label: '4x MS Patches + Cert Revoke', sub: 'Vendor Fix' },
+          { key: 'icsClean', label: 'Siemens PLC Cleanup', sub: 'Plant Recovery' }
+        ];
+        container.innerHTML = items.map((i) => {
+          const on = state.ir[i.key];
+          return `<button data-ir="${i.key}" type="button" class="ctrl-ir-btn inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer ${on ? 'bg-sky-500/20 text-sky-200 border-sky-400/40' : 'bg-slate-900 text-slate-400 border-slate-700 hover:text-slate-200'}"><span class="w-2 h-2 rounded-full ${on ? 'bg-sky-400' : 'bg-slate-600'}"></span><span>${i.label}</span><span class="text-[10px] font-mono opacity-75">${i.sub}</span></button>`;
+        }).join('');
+        container.querySelectorAll('.ctrl-ir-btn').forEach((btn) => btn.addEventListener('click', () => {
+          state.ir[btn.dataset.ir] = !state.ir[btn.dataset.ir]; renderSlideControls(); updateTelemetryUI();
+        }));
+      } else if (idx === 7) {
+        const defs = [
+          { key: 'usbKiosk', label: 'USB Kiosk + Port Locks', sub: 'Seals Air Gap' },
+          { key: 'plcIntegrity', label: 'Signed PLC + Allowlist', sub: 'Blocks Rootkit' },
+          { key: 'oobSensor', label: 'Out-of-Band Sensors', sub: 'Beats Replay' }
+        ];
+        container.innerHTML = defs.map((d) => {
+          const on = state.hardening[d.key];
+          return `<button data-def="${d.key}" type="button" class="ctrl-def-btn inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer ${on ? 'bg-emerald-500/20 text-emerald-200 border-emerald-500/40' : 'bg-slate-900 text-slate-400 border-slate-700 hover:text-slate-200'}"><span class="w-2 h-2 rounded-full ${on ? 'bg-emerald-400' : 'bg-slate-600'}"></span><span>${d.label}</span><span class="text-[10px] font-mono opacity-75">${d.sub}</span></button>`;
+        }).join('');
+        container.querySelectorAll('.ctrl-def-btn').forEach((btn) => btn.addEventListener('click', () => {
+          state.hardening[btn.dataset.def] = !state.hardening[btn.dataset.def]; renderSlideControls(); updateTelemetryUI();
+          if (getHardStrength() === 1) showCanvasToast('Modern OT defenses seal USB entry, PLC writes, and replay spoofing!', 'emerald');
+        }));
+      }
+    }
+
+    function renderStepDots() {
+      const html = SLIDES.map((s, i) => {
+        const active = i === state.currentSlide, completed = i < state.currentSlide;
+        const activeColor = i === 6 ? 'bg-sky-400 shadow-sky-400/50' : i === 7 ? 'bg-emerald-400 shadow-emerald-400/50' : 'bg-amber-400 shadow-amber-400/50';
+        return `<button type="button" data-slide-idx="${i}" title="Step ${s.id}: ${s.title}" class="step-dot-btn h-2.5 rounded-full transition-all duration-200 cursor-pointer ${active ? `w-7 ${activeColor} shadow-sm` : completed ? 'w-2.5 bg-amber-500/50 hover:bg-amber-400/80' : 'w-2.5 bg-slate-700 hover:bg-slate-500'}" aria-label="Go to slide ${s.id}: ${s.title}"></button>`;
+      }).join('');
+      document.getElementById('header-step-dots').innerHTML = html;
+      document.getElementById('mobile-step-dots').innerHTML = html;
+      document.querySelectorAll('.step-dot-btn').forEach((btn) => btn.addEventListener('click', () => goToSlide(Number(btn.dataset.slideIdx))));
+    }
+
+    function renderSlide() {
+      const slide = SLIDES[state.currentSlide], total = SLIDES.length;
+      packets = []; ripples = [];
+      document.getElementById('top-progress-bar').style.width = `${((state.currentSlide + 1) / total) * 100}%`;
+      const badgeStyles = { sky: 'bg-sky-500/15 text-sky-300 border-sky-500/30', amber: 'bg-amber-500/15 text-amber-300 border-amber-500/30', rose: 'bg-rose-500/15 text-rose-300 border-rose-500/30', emerald: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' };
+      const dotStyles = { sky: 'bg-sky-400', amber: 'bg-amber-400', rose: 'bg-rose-500', emerald: 'bg-emerald-400' };
+      const stepBadge = document.getElementById('slide-step-badge');
+      stepBadge.className = `inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-medium border ${badgeStyles[slide.badgeColor]}`;
+      stepBadge.textContent = `Step ${slide.id} of ${total}`;
+      document.getElementById('stage-status-dot').className = `w-2 h-2 rounded-full animate-pulse ${dotStyles[slide.badgeColor]}`;
+      document.getElementById('canvas-phase-pill').textContent = slide.phaseCode;
+      document.getElementById('slide-category-tag').textContent = slide.category;
+      document.getElementById('slide-title').textContent = slide.title;
+      document.getElementById('slide-summary').textContent = slide.summary;
+      document.getElementById('bullets-heading').textContent = slide.bulletsTitle || 'What Happened';
+      document.getElementById('inspector-title').textContent = slide.inspectorTitle;
+      document.getElementById('inspector-badge').textContent = slide.inspectorBadge;
+      document.getElementById('slide-takeaway').textContent = slide.takeaway;
+      document.getElementById('slide-bullets').innerHTML = slide.bullets.map((b) => `<li class="flex items-start gap-2.5"><span class="w-1.5 h-1.5 rounded-full mt-2 shrink-0 ${dotStyles[slide.badgeColor]}"></span><span class="leading-relaxed">${b}</span></li>`).join('');
+      const contentArea = document.getElementById('slide-content-area');
+      contentArea.classList.remove('animate-slide-in'); void contentArea.offsetWidth; contentArea.classList.add('animate-slide-in');
+      document.getElementById('footer-counter').textContent = `${slide.id} / ${total}`;
+      document.getElementById('btn-prev').disabled = state.currentSlide === 0;
+      document.getElementById('btn-next-label').textContent = state.currentSlide === total - 1 ? 'Take Quiz' : 'Next Step';
+      renderStepDots(); renderSlideControls(); updateTelemetryUI();
+      if (pauseCtrl) { pauseCtrl.sync(); if (pauseCtrl.isPaused()) stepSimulation(true); }
+      if (window.HDHTProgress) window.HDHTProgress.recordSlide('stuxnet_2010', state.currentSlide, total);
+    }
+
+    function goToSlide(index) { if (index >= 0 && index < SLIDES.length) { state.currentSlide = index; renderSlide(); } }
+
+    function openQuiz() { state.quizIndex = 0; state.quizScore = 0; state.quizAnswered = false; state.quizSelected = null; document.getElementById('quiz-modal').classList.remove('hidden'); renderQuiz(); }
+    function closeQuiz() { document.getElementById('quiz-modal').classList.add('hidden'); }
+    function renderQuiz() {
+      const body = document.getElementById('quiz-body');
+      if (state.quizIndex >= QUIZ_QUESTIONS.length) {
+        if (window.HDHTProgress) window.HDHTProgress.recordQuiz('stuxnet_2010', state.quizScore, QUIZ_QUESTIONS.length);
+        body.innerHTML = `
+          <div class="text-center py-4 space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center mx-auto"><i data-lucide="award" class="w-6 h-6 text-emerald-400"></i></div>
+            <h4 class="text-lg font-bold text-white">Case Study Complete!</h4>
+            <p class="text-sm text-slate-300">You scored <strong class="text-emerald-400 font-mono">${state.quizScore} / ${QUIZ_QUESTIONS.length}</strong> on the 2010 Stuxnet cyber-physical attack.</p>
+            <div class="pt-2 flex items-center justify-center gap-2">
+              <button id="quiz-retry" type="button" class="px-4 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer">Retry Quiz</button>
+              <a href="../index.html" class="px-4 py-2 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950">All Modules</a>
+            </div>
+          </div>`;
+        lucide.createIcons();
+        document.getElementById('quiz-retry').addEventListener('click', openQuiz);
+        return;
+      }
+      const item = QUIZ_QUESTIONS[state.quizIndex];
+      body.innerHTML = `
+        <div class="flex items-center justify-between text-xs font-mono text-slate-400"><span>Question ${state.quizIndex + 1} of ${QUIZ_QUESTIONS.length}</span><span>Score: ${state.quizScore}</span></div>
+        <p class="text-sm sm:text-base font-medium text-slate-100 leading-relaxed">${item.q}</p>
+        <div class="space-y-2">${item.options.map((opt, idx) => {
+          let cls = 'bg-slate-900/80 border-slate-700/80 text-slate-200 hover:border-amber-500/50';
+          if (state.quizAnswered) {
+            if (idx === item.correct) cls = 'bg-emerald-500/15 border-emerald-500/50 text-emerald-200';
+            else if (idx === state.quizSelected) cls = 'bg-rose-500/15 border-rose-500/50 text-rose-200';
+            else cls = 'bg-slate-900/40 border-slate-800 text-slate-500';
+          }
+          return `<button type="button" data-opt="${idx}" ${state.quizAnswered ? 'disabled' : ''} class="quiz-opt-btn w-full text-left px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm transition cursor-pointer ${cls}">${opt}</button>`;
+        }).join('')}</div>
+        ${state.quizAnswered ? `
+          <div class="p-3 rounded-xl bg-slate-900 border border-slate-700/80 text-xs text-slate-300 leading-relaxed"><strong class="${state.quizSelected === item.correct ? 'text-emerald-400' : 'text-amber-400'}">${state.quizSelected === item.correct ? 'Correct!' : 'Not quite:'}</strong> ${item.explanation}</div>
+          <div class="flex justify-end"><button id="quiz-next-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 cursor-pointer">${state.quizIndex === QUIZ_QUESTIONS.length - 1 ? 'See Results' : 'Next Question'}</button></div>` : ''}`;
+      body.querySelectorAll('.quiz-opt-btn').forEach((btn) => btn.addEventListener('click', () => {
+        if (state.quizAnswered) return;
+        state.quizSelected = Number(btn.dataset.opt); state.quizAnswered = true;
+        if (state.quizSelected === item.correct) state.quizScore++;
+        renderQuiz();
+      }));
+      const nextBtn = document.getElementById('quiz-next-btn');
+      if (nextBtn) nextBtn.addEventListener('click', () => { state.quizIndex++; state.quizAnswered = false; state.quizSelected = null; renderQuiz(); });
+    }
+
+    document.getElementById('btn-prev').addEventListener('click', () => goToSlide(state.currentSlide - 1));
+    document.getElementById('btn-next').addEventListener('click', () => { if (state.currentSlide === SLIDES.length - 1) openQuiz(); else goToSlide(state.currentSlide + 1); });
+    document.getElementById('btn-jump-response').addEventListener('click', () => goToSlide(6));
+    document.getElementById('btn-reset-slide').addEventListener('click', () => {
+      state.zeroDayView = 'lnk'; state.attackPhase = 'overspeed'; state.ruinedCount = 984;
+      state.ir = { discovery: true, patches: true, icsClean: true };
+      state.hardening = { usbKiosk: true, plcIntegrity: true, oobSensor: true };
+      renderSlide(); showCanvasToast('Simulation parameters reset to defaults.', 'emerald');
+    });
+    document.getElementById('btn-open-quiz').addEventListener('click', openQuiz);
+    document.getElementById('btn-close-quiz').addEventListener('click', closeQuiz);
+    document.getElementById('quiz-modal').addEventListener('click', (e) => { if (e.target.id === 'quiz-modal') closeQuiz(); });
+    document.addEventListener('keydown', (e) => {
+      if (!document.getElementById('quiz-modal').classList.contains('hidden')) { if (e.key === 'Escape') closeQuiz(); return; }
+      if (e.key === 'ArrowRight' && state.currentSlide < SLIDES.length - 1) goToSlide(state.currentSlide + 1);
+      else if (e.key === 'ArrowLeft' && state.currentSlide > 0) goToSlide(state.currentSlide - 1);
+    });
+    window.addEventListener('resize', resizeCanvas);
+    window.onload = () => {
+      if (window.initModuleNav) window.initModuleNav('stuxnet_2010', '../');
+      if (window.initSimPauseController) {
+        pauseCtrl = window.initSimPauseController({
+          onPauseChange: (isPaused) => {
+            if (isPaused) {
+              if (animId) { cancelAnimationFrame(animId); animId = null; }
+              packets = []; ripples = []; stepSimulation(true);
+            } else if (!animId) { animId = requestAnimationFrame(stepSimulation); }
+          }
+        });
+      }
+      lucide.createIcons(); resizeCanvas(); renderSlide();
+      if (animId) cancelAnimationFrame(animId);
+      animId = requestAnimationFrame(stepSimulation);
+    };
+  </script>
+</body>
+</html>
