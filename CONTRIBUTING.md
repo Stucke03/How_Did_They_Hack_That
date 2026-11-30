@@ -1,41 +1,29 @@
 # Contributing to How Did They Hack That?
 
-Thank you for helping make cybersecurity concepts more visual, approachable, and accurate!
+Thank you for helping make cybersecurity concepts more visual, accurate, and approachable!
 
 ## Core Principles
 
 1. **Defensive & Educational Only**: All packet captures, SQL statements, payloads, domains, IPs, and telemetry must be **100% synthetic** and run locally in the browser. Never include live exploit scripts, real credentials, or active targets.
-2. **Zero-Build Static Architecture**: Every page must work both via static hosting (GitHub Pages) and local `file://` URLs with **zero external JavaScript dependencies** (use the self-hosted `assets/tailwind.min.css`, `assets/lucide.min.js`, and `assets/modules.js`).
+2. **Typed & Schema-Validated**: Every lesson is a TypeScript module under `src/lessons/<id>/` validated by Zod (`src/schema/lesson.schema.ts`). Zero third-party runtime JavaScript; strict CSP (`connect-src 'none'`).
 3. **Historical Accuracy & Citations**: Real-world incident case studies must cover **both** the attacker's kill chain and how defenders actually responded, backed by reputable public sources (CISA/NCSC advisories, government reports, SEC/DOJ filings, or peer-reviewed/investigative analyses).
 
 ---
 
-## Adding a New Module or Real-World Case Study
+## Local Development
 
-1. **Create the HTML deck**:
-   - Attack Fundamentals (7 steps): `modules/<attack>_anatomy.html`
-   - Real-World Case Studies (8 steps, including Incident Response): `incidents/<incident>_<year>.html`
-   - Copy an existing file from the corresponding folder as a template so the header, CSP meta tag, favicon, OG tags, and responsive structure stay consistent.
+```bash
+npm ci
+npm run dev               # Local dev server with HMR
+npm run typecheck         # Strict TypeScript check
+npm run validate:lessons  # Zod schema + runtime smoke validation
+npm run build             # Production multi-page build -> dist/
+npm run preview           # Preview the built dist/ bundle
+```
 
-2. **Use Local Assets Only**:
-   ```html
-   <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
-   <link rel="stylesheet" href="../assets/tailwind.min.css" />
-   <script src="../assets/lucide.min.js"></script>
-   <script src="../assets/modules.js"></script>
-   ```
+## Adding a New Module or Case Study
 
-3. **Wire Shared Lab Controllers**:
-   - Call `window.initModuleNav('<id>', '../')` to automatically mount the module switcher, **Light / Dark** toggle, **Sources** button/modal (for case studies), skip link, and footer feedback link.
-   - Call `window.initSimPauseController({ onPauseChange })` so learners can pause animations and lock lab controls while reading.
-   - Call `window.HDHTProgress.recordSlide('<id>', idx, total)` (which also powers `#step-N` URL deep-linking) and `window.HDHTProgress.recordQuiz('<id>', score, total)`.
-
-4. **Register in `assets/modules.js`**:
-   - Add an entry to the `MODULES` array inside [`assets/modules.js`](./assets/modules.js) with `section: 'fundamentals'` or `section: 'incidents'`.
-   - For real-world case studies, include a `sources` array (`{ title, org, url, note }`) so the **Sources & Further Reading** modal populates automatically.
-
-5. **Rebuild Tailwind CSS (Only If Adding New Utility Classes)**:
-   If your new module uses Tailwind utility classes not already present in [`assets/tailwind.min.css`](./assets/tailwind.min.css), regenerate the minified stylesheet with Tailwind CLI v3.4.17 scanning `*.html`, `modules/*.html`, `incidents/*.html`, and `assets/modules.js` (with `colors: { obsidian: '#070B14', panel: '#0F172A', card: '#162033' }`).
+See the step-by-step guide in [`docs/adding-a-lesson.md`](./docs/adding-a-lesson.md) and the system overview in [`docs/architecture.md`](./docs/architecture.md).
 
 ---
 
@@ -43,9 +31,10 @@ Thank you for helping make cybersecurity concepts more visual, approachable, and
 
 Before opening a pull request, please verify:
 
-- [ ] **Zero Console / Page Errors**: Check DevTools for JS errors, 404s, or CSP violations.
-- [ ] **Light & Dark Mode**: Spot-check both modes, including canvas readability.
-- [ ] **Pause / Resume**: Confirm pausing halts traffic, clears active packets, and locks `#slide-controls` + `#btn-reset-slide`.
+- [ ] `npm run typecheck`, `npm run validate:lessons`, and `npm run build` all pass.
+- [ ] **Zero Console / Page / CSP Errors** in DevTools across modified pages.
+- [ ] **Light & Dark Mode**: Spot-check both modes, including Canvas readability.
+- [ ] **Pause / Resume**: Confirm pausing halts traffic, clears active packets, and locks controls.
 - [ ] **Deep-Linking**: Confirm opening `#step-4` jumps straight to Step 4 and navigating updates the URL hash.
 - [ ] **Mobile & Keyboard Accessibility**: Test at `375px` width (no horizontal scroll) and verify `Tab` / `Escape` navigation in modals.
 
