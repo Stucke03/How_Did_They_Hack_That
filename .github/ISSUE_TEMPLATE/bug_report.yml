@@ -1,0 +1,33 @@
+name: Bug report
+description: Report a broken simulation, UI bug, or console error.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Describe the bug clearly.
+    validations:
+      required: true
+  - type: input
+    id: page
+    attributes:
+      label: Module / URL
+      placeholder: e.g. modules/sqli_anatomy.html#step-3
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Click ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Browser & theme
+      placeholder: e.g. Chrome 130, macOS, Light mode, 1440px viewport

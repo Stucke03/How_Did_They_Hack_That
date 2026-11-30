@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Live Demo
+    url: https://stucke03.github.io/How_Did_They_Hack_That/
+    about: Open the interactive labs directly in your browser.

@@ -1,0 +1,23 @@
+name: Feature or new module proposal
+description: Suggest a new attack module, real-world case study, or platform feature.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or learning goal
+      description: What concept, incident, or capability is missing?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed design
+      description: Outline how it should work (stages, interactive controls, defenses, or architecture).
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: References / public sources (for case studies)
+      description: Links to CISA/NCSC advisories, DOJ/SEC filings, or vendor analyses.
