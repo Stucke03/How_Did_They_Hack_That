@@ -7,7 +7,7 @@ An interactive, browser-based cybersecurity learning suite that breaks down how 
 
 **[Launch the live labs →](https://stucke03.github.io/How_Did_They_Hack_That/)**
 
-![How Did They Hack That? — Interactive Cybersecurity Attack & Defense Labs](./assets/og-preview.png)
+![How Did They Hack That? — Interactive Cybersecurity Attack & Defense Labs](./public/assets/og-preview.png)
 
 ## What You Learn
 
@@ -38,21 +38,24 @@ Historical case studies tracing both **how attackers executed the intrusion** an
 
 ## Running Locally
 
-Currently static HTML/CSS/JS with zero third-party JavaScript and a strict Content Security Policy (`connect-src 'none'`).
+Built with **TypeScript**, **Vite**, **Tailwind CSS**, and **Zod** (strict CSP `connect-src 'none'`, zero third-party JavaScript).
 
 ```bash
-python3 -m http.server 8080
-# Open http://localhost:8080
+npm ci
+npm run dev               # Start local Vite dev server
+npm run typecheck         # TypeScript strict check
+npm run validate:lessons  # Zod schema + runtime smoke validation
+npm run build             # Build production multi-page site into dist/
 ```
-
-Or double-click [`index.html`](./index.html).
 
 ## Architecture Overview
 
-- `index.html` — Navigation hub with category filters, search, and `localStorage` progress tracking.
-- `assets/modules.js` — Module catalog, progress persistence, `#step-N` deep-linking, Light/Dark theme + Canvas 2D color adapter, Pause/Resume controller, Sources modal, and keyboard focus traps.
-- `assets/theme.css` — Design tokens and styles for Light and Dark modes.
-- `modules/*.html`, `incidents/*.html`, `ddos_anatomy_interactive_educational_slide_deck.html` — Individual interactive labs.
+- `src/engine/` — Shared lesson runner (`deck.ts`), declarative lab controls, Canvas 2D stage, Knowledge Check quiz modal, Pause/Resume controller, Light/Dark theme + Canvas color adapter, and progress persistence.
+- `src/schema/lesson.schema.ts` — Compile-time `defineLesson<TState>()` types and runtime Zod validation (slide invariants, MITRE ATT&CK technique IDs, quiz bounds, forensic sources).
+- `src/lessons/` — One typed folder per lesson (`lesson.ts` + `scene.ts`), code-split via `registry.ts`, with metadata in `catalog.ts`.
+- `vite-plugins/lesson-pages.ts` — Generates all 11 lesson HTML pages at their canonical URLs from a single template.
+
+See [`docs/architecture.md`](./docs/architecture.md) for diagrams and ADRs, or [`docs/adding-a-lesson.md`](./docs/adding-a-lesson.md) to add a new lab.
 
 ## Roadmap
 
