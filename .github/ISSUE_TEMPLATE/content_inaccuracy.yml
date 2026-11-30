@@ -1,0 +1,24 @@
+name: Technical / historical inaccuracy
+description: Flag an inaccurate technical detail, CVE, timeline, or defense explanation.
+labels: ["area:content", "bug"]
+body:
+  - type: input
+    id: location
+    attributes:
+      label: Module & step
+      placeholder: e.g. incidents/notpetya_2017.html#step-4
+    validations:
+      required: true
+  - type: textarea
+    id: issue
+    attributes:
+      label: What is inaccurate?
+    validations:
+      required: true
+  - type: textarea
+    id: correction
+    attributes:
+      label: Suggested correction & primary source
+      description: Link an advisory, RFC, CVE, or official report if possible.
+    validations:
+      required: true

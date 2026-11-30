@@ -26,7 +26,7 @@ Thank you for helping make cybersecurity concepts more visual, approachable, and
    ```
 
 3. **Wire Shared Lab Controllers**:
-   - Call `window.initModuleNav('<id>', '../')` to automatically mount the module switcher, **Interface Styles** slide-out preview drawer, **Light / Dark** toggle, **Sources** button/modal (for case studies), skip link, and footer feedback link.
+   - Call `window.initModuleNav('<id>', '../')` to automatically mount the module switcher, **Light / Dark** toggle, **Sources** button/modal (for case studies), skip link, and footer feedback link.
    - Call `window.initSimPauseController({ onPauseChange })` so learners can pause animations and lock lab controls while reading.
    - Call `window.HDHTProgress.recordSlide('<id>', idx, total)` (which also powers `#step-N` URL deep-linking) and `window.HDHTProgress.recordQuiz('<id>', score, total)`.
 
@@ -44,10 +44,10 @@ Thank you for helping make cybersecurity concepts more visual, approachable, and
 Before opening a pull request, please verify:
 
 - [ ] **Zero Console / Page Errors**: Check DevTools for JS errors, 404s, or CSP violations.
-- [ ] **All 5 Interface Styles × Light & Dark Mode**: Spot-check Cyber Lab, Field Guide, Matrix, Japanese, and Fun—including canvas readability.
+- [ ] **Light & Dark Mode**: Spot-check both modes, including canvas readability.
 - [ ] **Pause / Resume**: Confirm pausing halts traffic, clears active packets, and locks `#slide-controls` + `#btn-reset-slide`.
 - [ ] **Deep-Linking**: Confirm opening `#step-4` jumps straight to Step 4 and navigating updates the URL hash.
-- [ ] **Mobile & Keyboard Accessibility**: Test at `375px` width (no horizontal scroll) and verify `Tab` / `Escape` navigation in modals and drawers.
+- [ ] **Mobile & Keyboard Accessibility**: Test at `375px` width (no horizontal scroll) and verify `Tab` / `Escape` navigation in modals.
 
 ## Reporting Inaccuracies or Ideas
 
